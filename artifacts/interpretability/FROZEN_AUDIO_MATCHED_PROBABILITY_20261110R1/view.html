@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A000 固定类别 · Logit 与概率对照</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafbfd;--fg:#20262f;--dim:#53616f;--line:#cbd4df;--card:#fff;--link:#195c94;--pick:#e1efff;--warn:#8b3d08;--warn-bg:#fff0dd;--pos:#17696a;--neg:#a2492b}
+@media(prefers-color-scheme:dark){:root{--bg:#151922;--fg:#edf1f7;--dim:#b9c5d4;--line:#465367;--card:#1f2734;--link:#9dccff;--pick:#243f5b;--warn:#ffd0a1;--warn-bg:#442d19;--pos:#7dd9d4;--neg:#ffb796}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1200px;margin:auto;padding:18px;display:grid;gap:12px;min-width:0}
+h1,h2,h3,p{margin:0}h1{font-size:1.45rem}h2{font-size:1.13rem;overflow-wrap:anywhere}h3{font-size:1rem}.stack{display:grid;gap:8px;min-width:0}.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.small{font-size:.87rem;color:var(--dim)}.numeric{font-variant-numeric:tabular-nums}
+.panel{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px;min-width:0}.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);grid-template-areas:'list detail';gap:12px;align-items:start}.list{grid-area:list}.detail{grid-area:detail}
+a{color:var(--link);overflow-wrap:anywhere}button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:4px 6px;max-width:100%;overflow-wrap:anywhere}button{cursor:pointer}button[aria-pressed=true]{background:var(--pick)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.83rem}th,td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;overflow-wrap:anywhere}td[data-value],.number{text-align:right}#prob-roster th:first-child{width:48%}#prob-roster button{font-size:inherit;text-align:left;padding:4px;display:block;width:100%}
+#prob-rows tr[data-disagreement=true]{background:var(--warn-bg)}.badge{display:inline-block;color:var(--warn);background:var(--warn-bg);border-radius:4px;padding:2px 5px;font-size:.77rem;font-weight:700}
+#prob-contrast{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#prob-contrast>div{padding:6px 8px;border:1px solid var(--line);border-radius:5px}#prob-contrast output{display:block;font-size:1.08rem;overflow-wrap:anywhere}
+#prob-odds .metric{display:grid;grid-template-columns:minmax(88px,1.25fr) minmax(46px,1.5fr) minmax(59px,.8fr);gap:6px;align-items:center;font-size:.84rem}#prob-odds output{text-align:right;overflow-wrap:anywhere}.track{height:11px;position:relative;border:1px solid var(--line);border-radius:3px;background:var(--bg)}.track::after{content:"";position:absolute;left:50%;top:-2px;width:1px;height:13px;background:var(--fg)}.fill{position:absolute;top:1px;bottom:1px;background:var(--pos)}.fill[data-sign=negative]{background:var(--neg)}
+#prob-identity,#prob-checks,#prob-unavailable{overflow-wrap:anywhere}[hidden]{display:none!important}
+@media(max-width:700px){main{padding:10px}.layout{grid-template-columns:minmax(0,1fr);grid-template-areas:'detail' 'list'}h1{font-size:1.27rem}.panel{padding:8px}}
+</style>
+<main id="prob-view">
+  <header class="stack">
+    <h1>A000 固定类别 · Logit 与概率对照</h1>
+    <p class="small">同一对照取随机窗置零后的分数减高分窗置零后的分数，对应高分窗降幅减随机窗降幅。logit 为未归一化分数，pp 为概率百分点。</p>
+    <p id="prob-summary" class="small numeric"></p>
+    <div id="prob-disagreements" class="row small" aria-label="两种分数方向不一致的案例"></div>
+  </header>
+  <div class="row" aria-label="筛选冻结案例">
+    <label>分区 <select id="prob-partition"><option value="all">全部</option><option value="train">训练</option><option value="val">验证</option></select></label>
+    <label>状态 <select id="prob-status"><option value="all">全部</option><option value="complete">训练完成</option><option value="excluded_quality_gate">数值排除</option><option value="withheld">验证暂缓</option></select></label>
+    <label><input id="prob-only-disagreement" type="checkbox"> 仅看符号不一致</label>
+    <span id="prob-count" class="small numeric" role="status"></span>
+  </div>
+  <div class="layout">
+    <section class="panel stack list" aria-labelledby="prob-roster-title">
+      <h2 id="prob-roster-title">冻结案例</h2>
+      <table id="prob-roster" aria-label="冻结样本与同次对照差">
+        <thead><tr><th scope="col">样本 / 状态</th><th scope="col" class="number">logit 差</th><th scope="col" class="number">概率差 pp</th></tr></thead>
+        <tbody id="prob-rows"></tbody>
+      </table>
+      <p id="prob-empty" class="small" hidden>当前筛选无冻结案例。</p>
+    </section>
+    <aside id="prob-selected" class="panel stack detail" aria-labelledby="prob-case-title">
+      <h2 id="prob-case-title" tabindex="-1"></h2>
+      <p id="prob-identity" class="small"></p>
+      <p id="prob-alert" class="small" hidden><span class="badge">符号不一致</span> 本例固定类别 logit 与概率的对照方向相反。</p>
+      <div id="prob-links" class="row small" aria-label="所选案例可回读证据"></div>
+      <p id="prob-unavailable" class="small" hidden></p>
+      <div id="prob-detail" class="stack" hidden>
+        <h3>保存的固定类别对照</h3>
+        <div id="prob-contrast" class="numeric"></div>
+        <div id="prob-windows" class="row small numeric" aria-label="固定模型窗内的两段实际置零范围"></div>
+        <table aria-label="两种实际干预条件的固定类别保存值和重建值">
+          <thead><tr><th scope="col">置零条件</th><th scope="col" class="number">固定类 logit</th><th scope="col" class="number">保存概率</th><th scope="col" class="number">竞争类 LSE</th><th scope="col" class="number">log odds</th></tr></thead>
+          <tbody id="prob-endpoints"></tbody>
+        </table>
+        <h3>对数胜算分解</h3>
+        <p class="small">log odds 等于固定类别 logit 减其余三类的 logsumexp（LSE）。以下三条有符号条形共用同一量纲，中心为零。</p>
+        <div id="prob-odds" class="stack numeric"></div>
+        <table aria-label="三类竞争分数在 LSE 和 log odds 中的分量">
+          <thead><tr><th scope="col">竞争类</th><th scope="col" class="number">高分窗 logit</th><th scope="col" class="number">随机窗 logit</th><th scope="col" class="number">LSE 分量</th><th scope="col" class="number">log odds 分量</th></tr></thead>
+          <tbody id="prob-competitors"></tbody>
+        </table>
+        <p class="small">依次替换三类竞争 logit，并将每类在六种替换顺序中的 LSE 增量平均。分解针对保存分数，视觉状态与原音画证据见对应回放。</p>
+        <p id="prob-checks" class="small numeric"></p>
+      </div>
+    </aside>
+  </div>
+  <div class="row small"><a id="prob-source" href="probability_R1.json">逐例概率重建与分解数据</a><a id="prob-permalink">所选案例直接链接</a></div>
+</main>
+<script id="probability-data" type="application/json">@@DATA@@</script>
+<script>
+@@SCRIPT@@
+</script>
+</html>

@@ -1,0 +1,29 @@
+<style>
+#linked-layer-panel{border-top:1px solid var(--line);padding-top:8px;min-width:0}
+#linked-layer-panel .linked-table th,#linked-layer-panel .linked-table td{padding:5px 4px}
+#linked-layer-panel .linked-table thead tr:first-child th:first-child{width:23%}
+#linked-layer-panel .linked-table td{text-align:right}
+#linked-layer-panel .linked-table td[data-metric=encoder_outside_fraction]{color:var(--accent)}
+#linked-layer-panel .linked-table button{font:inherit;max-width:100%;padding:4px;overflow-wrap:anywhere;text-align:left}
+#linked-layer-panel .linked-table tr[data-selected=true] td{background:var(--picked)}
+#linked-layer-detail{padding:6px 8px;border:1px solid var(--line);border-radius:5px;overflow-wrap:anywhere}
+#linked-layer-latest{font-weight:700}
+@media(max-width:740px){#linked-layer-panel .linked-table{font-size:.79rem}}
+</style>
+<section id="linked-layer-panel" class="stack" aria-labelledby="linked-layer-title">
+  <h3 id="linked-layer-title">同一置零条件的层响应与分类头分量</h3>
+  <p id="linked-layer-missing" class="small" hidden></p>
+  <div id="linked-layer-content" class="stack" hidden>
+    <p class="small">编码器列显示首层编码器在覆盖外位置的平方变化量占全窗总变化量的百分比。分类头两列显示最终混合序列按名义卷积覆盖分组重组后的有符号 logit 分量。各列按自己的单位解读。</p>
+    <table class="linked-table numeric" aria-label="三个实际置零条件的层响应比例和分类头分量">
+      <thead>
+        <tr><th scope="col" rowspan="2">置零条件</th><th scope="col">首层编码器</th><th scope="colgroup" colspan="2">固定类别分类头</th></tr>
+        <tr><th scope="col">覆盖外 %</th><th scope="col">相交 logit</th><th scope="col">覆盖外 logit</th></tr>
+      </thead>
+      <tbody id="linked-layer-rows"></tbody>
+    </table>
+    <p id="linked-layer-detail" class="small numeric" aria-live="polite"></p>
+    <p class="small">最终序列包含上下文。时间位置用于回看序列，原始输入位置的归因仍需单独核验。</p>
+  </div>
+  <p class="small"><a id="linked-case-permalink" hidden>此案例的直接链接</a></p>
+</section>

@@ -1,0 +1,20 @@
+<style>
+#f033-av{padding:8px 0;min-width:0}#f033-video{display:block;width:100%;max-height:440px;background:#14181d;border:1px solid var(--line);border-radius:6px;object-fit:contain}
+#f033-av-play{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:5px;color:inherit;background:var(--card);cursor:pointer}#f033-av-play:disabled{cursor:default;opacity:.65}
+#f033-evidence-status{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:3px 9px;margin:0}#f033-evidence-status dt{color:var(--dim)}#f033-evidence-status dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:640px){#f033-evidence-status{grid-template-columns:minmax(0,7em) minmax(0,1fr)}}
+</style>
+<div id="f033-av" class="stack">
+  <h3>原片画面与同窗原声</h3>
+  <div class="row"><button id="f033-av-play" type="button" disabled>播放原音画</button><span id="f033-transport-state" class="small" role="status">正在读取原媒体</span></div>
+  <video id="f033-video" src="original.mp4" muted playsinline preload="metadata" aria-label="F033 原片参考画面"></video>
+  <p id="f033-source-position" class="small mono"></p>
+  <dl id="f033-evidence-status" class="small">
+    <dt>原片与原声</dt><dd id="f033-media-status" data-status="bound">同一固定裁剪已绑定</dd>
+    <dt>目标镜头</dt><dd id="f033-camera-status"></dd>
+    <dt>源音轨时基</dt><dd id="f033-clock-status"></dd>
+    <dt>物理唇音同步</dt><dd id="f033-lip-status" data-status="unverified">待核验</dd>
+    <dt>训练视觉模型</dt><dd id="f033-visual-status" data-status="pending">待接入</dd>
+  </dl>
+  <div class="row small"><a id="f033-video-source" href="original.mp4">原片画面预览文件</a><a id="f033-video-receipt" href="video_receipt_R1.json">逐帧时标与原片凭证</a><a id="f033-clock-source" href="audio_clock_R1.json">局部源音轨核验凭证</a></div>
+</div>

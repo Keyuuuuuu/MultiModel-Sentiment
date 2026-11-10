@@ -40,4 +40,6 @@ python -m pytest -q tests/test_interpretability_trace.py tests/test_interpretabi
 python -m analysis.interpretability.make_fixture_traces --help
 ```
 
+`artifacts/interpretability/` 中的个案回放源码保留原路径，以便核对跨个案引用。重建这些页面需要原运行的本地媒体与证据文件。
+
 `legacy/iemocap/` 保留早期 CorrPool 消融和三裁剪评估脚本，使用原来的留一会话协议和独立依赖。

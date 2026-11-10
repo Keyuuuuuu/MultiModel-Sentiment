@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>冻结验证原媒体回放</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafafa;--fg:#1f2328;--line:#d6d9df;--muted:#555f69;--focus:#165fb5;--panel:#f2f4f7}
+@media(prefers-color-scheme:dark){:root{--bg:#171b21;--fg:#edf1f5;--line:#434b56;--muted:#b6bdc6;--focus:#97c3ff;--panel:#222831}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.52 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1080px;margin:auto;padding:20px;display:grid;gap:16px}h1,h2,p{margin:0}h1{font-size:1.55rem}h2{font-size:1.15rem}
+header,.picker,.transport,.evidence{display:grid;gap:8px;min-width:0}.small{font-size:.87rem;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:18px}.transport{min-width:0}
+select,button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+select{max-width:100%;width:min(100%,34rem)}button:not(:disabled){cursor:pointer}button:disabled{opacity:.55}
+.actions,.time{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.time{justify-content:space-between;font-variant-numeric:tabular-nums}
+video{display:block;width:100%;max-height:50vh;background:#000;border-radius:6px}input[type=range]{width:100%;margin:0;touch-action:none;accent-color:var(--focus)}
+.camera{position:relative}.camera-marker{position:absolute;top:7px;padding:3px 7px;border-radius:4px;background:var(--panel)}
+.camera-marker[data-side=left]{left:7px}.camera-marker[data-side=right]{right:7px}
+.status{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 10px;margin:0;padding:10px 0;border-block:1px solid var(--line)}
+dt{color:var(--muted)}dd{margin:0}.empty{padding:16px;background:var(--panel);border-radius:6px}.fault{color:var(--fg)}
+details{border-top:1px solid var(--line);padding-top:9px;min-width:0}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font-size:.8rem}
+a{color:var(--focus);overflow-wrap:anywhere}ul{padding-left:1.3em;margin:8px 0}li{margin:.2em 0}
+[hidden]{display:none!important}@media(max-width:700px){main{padding:14px}.layout{grid-template-columns:1fr;gap:12px}}
+</style>
+<main>
+  <header>
+    <h1>冻结验证 · 原画面与原声</h1>
+    <p id="overview" class="small"></p>
+  </header>
+  <div class="picker">
+    <label for="case-select">选择固定验证样本</label>
+    <select id="case-select"></select>
+    <p id="case-id" class="small"></p>
+  </div>
+  <div class="layout">
+    <div class="transport">
+      <div id="camera" class="camera">
+        <video id="media-video" muted playsinline preload="auto" aria-label="原片时间轴画面"></video>
+        <span id="camera-side" class="camera-marker small" hidden></span>
+      </div>
+      <p id="video-placeholder" class="empty small" hidden>此样本无可播放的原片画面。</p>
+      <audio id="media-audio" preload="metadata" hidden></audio>
+      <div class="actions">
+        <button id="play" type="button" disabled>播放</button>
+        <span id="player-status" class="small" role="status"></span>
+      </div>
+      <div class="time small"><label for="media-time">窗口时间</label><output id="relative-time" for="media-time"></output></div>
+      <input id="media-time" type="range" min="0" max="0" step="any" value="0" disabled>
+      <div class="time small"><span id="source-time"></span><span id="frame-id"></span></div>
+      <p id="player-fault" class="fault small" role="alert" hidden></p>
+    </div>
+    <section class="evidence" aria-labelledby="evidence-title">
+      <h2 id="evidence-title">所选窗口的证据状态</h2>
+      <dl class="status small">
+        <dt>原录音</dt><dd id="audio-status"></dd>
+        <dt>原片画面</dt><dd id="video-status"></dd>
+        <dt>局部源音轨时基</dt><dd id="clock-status"></dd>
+        <dt>目标脸部区域</dt><dd id="roi-status" data-status="unverified">待核验</dd>
+        <dt>验证推理</dt><dd id="model-status" data-status="withheld">按冻结覆盖门槛暂缓</dd>
+        <dt>物理唇音同步</dt><dd id="physical-status" data-status="unverified">待核验</dd>
+        <dt>已训练视觉模型</dt><dd id="visual-status" data-status="pending">待接入</dd>
+      </dl>
+      <p id="clip-note" class="small"></p>
+      <details id="case-evidence">
+        <summary>查看原时间范围、逐帧时标和媒体来源</summary>
+        <pre id="case-proof"></pre>
+        <ul id="source-links" class="small"></ul>
+      </details>
+    </section>
+  </div>
+</main>
+<script id="media-data" type="application/json">@@DATA@@</script>
+<script>
+@@SCRIPT@@
+</script>
+</html>

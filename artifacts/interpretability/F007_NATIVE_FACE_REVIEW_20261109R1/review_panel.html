@@ -1,0 +1,41 @@
+<style>
+#native-review{border-top:1px solid var(--border);padding-top:8px;display:grid;gap:6px;min-width:0}
+#native-review .review-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:start}
+#native-review .review-picture{position:relative;min-width:0;margin:0}
+#native-review-image{display:block;width:100%;height:auto;max-width:100%;border-radius:4px}
+#native-review-box{position:absolute;border:2px solid var(--viz-series-1);box-shadow:0 0 0 1px var(--background);pointer-events:none}
+#native-review .review-fields{display:grid;gap:5px;min-width:0}
+#native-review .review-fields dt{color:var(--muted-foreground)}#native-review .review-fields dd{margin:0;overflow-wrap:anywhere}
+#native-review-buttons{display:flex;flex-wrap:wrap;gap:4px}
+#native-review [hidden]{display:none!important}#native-review pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}
+@media(max-width:680px){#native-review .review-layout{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="native-review" aria-labelledby="native-review-title">
+  <h3 id="native-review-title">F007 原片脸部可见性</h3>
+  <p id="native-review-summary" class="text-small"></p>
+  <p id="native-review-state" class="text-small" role="status"></p>
+  <details id="native-review-chooser" open>
+    <summary class="text-small">跳到已人工审阅的原片帧</summary>
+    <div id="native-review-buttons" role="group" aria-label="16 个固定审阅帧"></div>
+  </details>
+  <div id="native-review-current" class="review-layout" hidden>
+    <figure class="review-picture">
+      <img id="native-review-image" alt="" decoding="async">
+      <span id="native-review-box" hidden></span>
+    </figure>
+    <div class="review-fields">
+      <p id="native-review-ordinal" class="text-small tabular-nums"></p>
+      <dl class="review-fields text-small">
+        <dt>人工可见脸区</dt><dd id="native-review-consensus"></dd>
+        <dt>嘴部可辨性</dt><dd id="native-review-mouth"></dd>
+      </dl>
+      <details>
+        <summary class="text-small">逐次标注与原帧来源</summary>
+        <pre id="native-review-proof" class="text-small"></pre>
+        <a id="native-review-native-source" class="text-small" target="_blank" rel="noopener">打开这张原片帧</a>
+      </details>
+    </div>
+  </div>
+  <p class="text-small">训练裁剪 ROI 待核验 · 训练视觉模型待接入 · 整句物理唇音证据不足。</p>
+  <p class="text-small"><a id="native-review-report" href="roi_review_R1.json">原生帧人工审阅凭证</a> · <a id="native-review-registration" href="review_registration_R1.json">固定采样登记</a></p>
+</section>

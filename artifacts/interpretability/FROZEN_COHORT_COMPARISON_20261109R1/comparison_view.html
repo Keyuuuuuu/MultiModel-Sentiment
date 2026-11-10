@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A000 冻结样本干预对照</title>
+<style>
+:root { color-scheme:light dark; --text:CanvasText; --surface:Canvas; --line:color-mix(in srgb,CanvasText 19%,Canvas); --tint:color-mix(in srgb,CanvasText 6%,Canvas); --positive:light-dark(#126499,#76c5ff); --negative:light-dark(#9d470d,#ffad74); }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--surface); color:var(--text); font:15px/1.55 system-ui,sans-serif; }
+main { max-width:1080px; margin:auto; padding:clamp(14px,3vw,32px); display:grid; gap:16px; }
+h1,h2,p,dl { margin:0; }
+h1 { font-size:1.45rem; }
+h2 { font-size:1.1rem; overflow-wrap:anywhere; }
+header,.distribution,.selected,.table-panel { display:grid; gap:10px; min-width:0; }
+.small { font-size:.875rem; }
+.tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+button,select { font:inherit; color:inherit; background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:4px 8px; }
+button[aria-pressed="true"] { color:Canvas; background:CanvasText; }
+button { cursor:pointer; text-align:left; }
+fieldset { display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:0; margin:0; border:0; min-width:0; }
+legend { float:left; margin-right:9px; padding:0; }
+.distribution { padding-block:12px; border-block:1px solid var(--line); }
+.counts { display:flex; gap:6px 16px; flex-wrap:wrap; }
+.counts span { white-space:nowrap; }
+.columns { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:20px; align-items:start; }
+.selected { padding:12px; border:1px solid var(--line); border-radius:8px; }
+.selected dl { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; }
+.selected dd { margin:0; font-variant-numeric:tabular-nums; }
+table { width:100%; border-collapse:collapse; table-layout:fixed; }
+th,td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:middle; }
+th:nth-child(2) { width:24%; }
+th:last-child { width:34%; }
+td:last-child,th:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+td button { max-width:100%; overflow-wrap:anywhere; }
+tr:has(button[aria-pressed="true"]) { background:var(--tint); }
+.effect-bar { position:relative; height:8px; background:var(--tint); }
+.effect-bar::before { position:absolute; inset-block:0; left:50%; width:1px; background:var(--line); content:""; }
+.effect-bar i { position:absolute; inset-block:0; }
+.positive { background:var(--positive); }
+.negative { background:var(--negative); }
+pre { margin:8px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+[hidden] { display:none !important; }
+@media(max-width:710px) { .columns { grid-template-columns:1fr; } .selected { order:-1; } }
+</style>
+<main>
+  <header>
+    <h1>A000 冻结样本干预对照</h1>
+    <p>同一样本内比较高分窗与同宽随机窗。正值表示高分窗置零使固定类别分数下降更多，负值表示随机窗下降更多。</p>
+  </header>
+  <div class="tools">
+    <fieldset aria-label="对照指标">
+      <legend>指标</legend>
+      <button type="button" id="metric-probability" aria-pressed="true">补充 · 概率 pp</button>
+      <button type="button" id="metric-logit" aria-pressed="false">主指标 · logit</button>
+    </fieldset>
+    <label>队列状态 <select id="status-filter"><option value="all">全部 32</option><option value="complete">训练完成 17</option><option value="excluded">训练排除 7</option><option value="withheld">验证暂缓 8</option></select></label>
+  </div>
+  <section id="distribution" class="distribution" data-metric="probability" aria-label="17 个完成案例的描述统计">
+    <div class="counts" aria-live="polite">
+      <span>高分窗降得更多 <strong id="positive-count"></strong></span>
+      <span>随机窗降得更多 <strong id="negative-count"></strong></span>
+      <span>相等 <strong id="zero-count"></strong></span>
+    </div>
+    <p id="distribution-values" class="small"></p>
+    <p class="small">概率由四类得分归一化得到，logit 是固定类别的原始得分。范围为 17 个完成的训练样本。训练覆盖门槛尚未通过，8 个验证样本按冻结协议暂缓。窗宽和有效点数匹配，内容和输入能量未匹配。</p>
+  </section>
+  <div class="columns">
+    <section class="table-panel">
+      <h2>冻结队列 <span id="visible-count" class="small"></span></h2>
+      <table aria-label="冻结队列，点击样本查看原证据">
+        <thead><tr><th scope="col">样本与固定类</th><th scope="col">状态</th><th id="effect-header" scope="col">高分 − 随机 · pp</th></tr></thead>
+        <tbody id="case-rows"></tbody>
+      </table>
+    </section>
+    <aside class="selected" aria-label="所选样本">
+      <h2 id="selected-case" tabindex="-1"></h2>
+      <p id="selected-status" class="small"></p>
+      <p><span>高分窗 − 随机窗</span> <strong id="selected-effect"></strong></p>
+      <dl id="individual-effects"><dt>高分窗下降</dt><dd id="target-effect"></dd><dt>低分窗下降</dt><dd id="low-effect"></dd><dt>随机窗下降</dt><dd id="random-effect"></dd></dl>
+      <p id="case-reason" class="small"></p>
+      <a id="case-link" hidden></a>
+      <details><summary>所选案例的来源记录</summary><pre id="case-proof" class="small"></pre></details>
+    </aside>
+  </div>
+  <details><summary>冻结摘要与来源文件</summary><ul id="sources" class="small"></ul></details>
+</main>
+<script id="comparison-data" type="application/json">@@DATA@@</script>
+<script>
+@@SCRIPT@@
+</script>
+</html>

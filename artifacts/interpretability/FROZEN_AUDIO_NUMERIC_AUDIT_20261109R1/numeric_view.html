@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A000 冻结样本数值核验</title>
+<style>
+:root { color-scheme:light dark; --rule:color-mix(in srgb,CanvasText 21%,Canvas); --subtle:color-mix(in srgb,CanvasText 7%,Canvas); --warning:light-dark(#9d380d,#ffae7d); }
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.55 system-ui,sans-serif; color:CanvasText; background:Canvas; }
+main { margin:auto; max-width:1100px; padding:clamp(14px,3vw,30px); display:grid; gap:16px; }
+h1,h2,h3,p { margin:0; }
+h1 { font-size:1.5rem; } h2 { font-size:1.14rem; overflow-wrap:anywhere; } h3 { font-size:1rem; }
+header,section,.columns,aside { display:grid; gap:10px; min-width:0; align-content:start; }
+.small { font-size:.875rem; }
+.overview { border-block:1px solid var(--rule); padding-block:12px; }
+.counts { display:flex; gap:6px 14px; flex-wrap:wrap; }
+.columns { grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:20px; align-items:start; }
+aside { border:1px solid var(--rule); border-radius:8px; padding:12px; }
+select,button { background:Canvas; color:CanvasText; font:inherit; border:1px solid var(--rule); border-radius:6px; padding:3px 7px; }
+button { text-align:left; cursor:pointer; overflow-wrap:anywhere; max-width:100%; }
+button[aria-pressed="true"] { background:CanvasText; color:Canvas; }
+table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; }
+th,td { text-align:left; padding:5px 3px; vertical-align:middle; border-bottom:1px solid var(--rule); overflow-wrap:anywhere; }
+.roster th:nth-child(2) { width:27%; }
+.roster th:nth-child(3) { width:28%; }
+.checks th:first-child { width:21%; }
+.checks th:last-child { width:23%; }
+.tile-set { display:flex; flex-wrap:wrap; gap:3px; }
+.tile { background:var(--subtle); border-radius:4px; padding:0 4px; white-space:nowrap; }
+.flag { color:var(--warning); font-weight:600; }
+.pair-values { display:block; }
+.links { display:flex; gap:7px 13px; flex-wrap:wrap; }
+details { min-width:0; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:7px 0 0; }
+li { overflow-wrap:anywhere; }
+[hidden] { display:none !important; }
+@media(max-width:760px) { .columns { grid-template-columns:1fr; } aside { order:-1; } }
+</style>
+<main>
+  <header>
+    <h1>A000 冻结样本数值核验</h1>
+    <p>把固定类别的有限差商与实际方向上的梯度点积逐项对照。每个训练案例用两条预先固定的方向、两档评估步长。</p>
+  </header>
+  <section class="overview" aria-label="原冻结门槛的核验覆盖">
+    <div class="counts"><span>训练核验 <strong id="assessed-count"></strong></span><span>通过 <strong id="pass-count"></strong></span><span>排除 <strong id="excluded-count"></strong></span><span>验证暂缓 <strong id="withheld-count"></strong></span></div>
+    <p id="failure-counts" class="small"></p>
+    <p class="small">判定同时看误差、信号下限和跨步长稳定性。通过只说明声明范围内的局部数值一致，完整归因和时窗排序仍待检验。</p>
+  </section>
+  <label>队列状态 <select id="status-filter"><option value="all">全部 32</option><option value="complete">通过 17</option><option value="excluded">排除 7</option><option value="withheld">验证暂缓 8</option></select></label>
+  <div class="columns">
+    <section>
+      <h2>冻结队列 <span id="visible-count" class="small"></span></h2>
+      <p class="small">四格对应两方向、两步长。× 表示该项超限或低于信号下限。</p>
+      <table class="roster small" aria-label="冻结案例的局部数值门槛状态"><thead><tr><th scope="col">样本</th><th scope="col">判定</th><th scope="col">四项</th></tr></thead><tbody id="numeric-rows"></tbody></table>
+    </section>
+    <aside aria-label="所选案例的原数值证据">
+      <h2 id="numeric-case" tabindex="-1"></h2>
+      <p id="numeric-case-status" class="small"></p>
+      <div class="links small"><a id="numeric-report-link" hidden>打开封存数值报告</a><a href="../FROZEN_COHORT_COMPARISON_20261109R1/index.html">回到干预对照与原声回放</a></div>
+      <section id="case-checks">
+        <h3>局部方向核对</h3>
+        <table id="numeric-pairs" class="checks small" aria-label="原方向差商与梯度点积的四项核对">
+          <thead><tr><th scope="col">方向 / 步长</th><th scope="col">差商 / 点积</th><th scope="col">误差 / 上限</th><th scope="col">判定</th></tr></thead><tbody></tbody>
+        </table>
+        <h3>跨步长稳定性</h3>
+        <table id="numeric-directions" class="small" aria-label="两条方向的跨步长稳定性">
+          <thead><tr><th scope="col">方向</th><th scope="col">差商变化 / 上限</th><th scope="col">判定</th></tr></thead><tbody></tbody>
+        </table>
+        <p class="small">信号下限为点积绝对值大于 0.02。较大诊断步长的结果另存于原报告。</p>
+      </section>
+      <p id="numeric-limits" class="small"></p>
+      <details><summary>精确数值、范围及来源哈希</summary><pre id="numeric-proof" class="small"></pre></details>
+    </aside>
+  </div>
+  <details><summary>冻结来源</summary><ul id="numeric-sources" class="small"></ul></details>
+</main>
+<script id="numeric-data" type="application/json">@@DATA@@</script>
+<script>
+@@SCRIPT@@
+</script>
+</html>
