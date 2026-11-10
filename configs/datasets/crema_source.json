@@ -1,0 +1,22 @@
+{
+  "repository": "CheyneyComputerScience/CREMA-D",
+  "revision": "1658cd342dff90010aa843eaeebd53610a08b1dc",
+  "classes": [
+    "ANG",
+    "DIS",
+    "FEA",
+    "HAP",
+    "NEU",
+    "SAD"
+  ],
+  "label_source": "filename intended emotion",
+  "smoke_actors": [
+    "1001",
+    "1002",
+    "1003",
+    "1004",
+    "1005"
+  ],
+  "smoke_sentence": "DFA",
+  "smoke_intensity": "XX"
+}

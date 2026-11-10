@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "experiment_name": "crema_v004_temporal_ft2",
+  "dataset": "crema",
+  "seed": 2026,
+  "model": {
+    "branch": "visual",
+    "variant": "v1",
+    "pretrained_name": "openai/clip-vit-base-patch16",
+    "revision": "57c216476eefef5ab752ec549e440a49ae4ae5f3",
+    "freeze_backbone": false,
+    "unfreeze_last_n": 2,
+    "temporal_dim": 256,
+    "temporal_layers": 1,
+    "temporal_heads": 4,
+    "position_scale": 10.0,
+    "dropout": 0.2,
+    "sample_rate": 16000,
+    "local_files_only": true
+  },
+  "training": {
+    "batch_size": 8,
+    "accumulation_steps": 4,
+    "epochs": 30,
+    "patience": 8,
+    "num_workers": 0,
+    "backbone_lr": 0.000005,
+    "head_lr": 0.0001,
+    "layer_mix_lr": 0.001,
+    "weight_decay": 0.001,
+    "warmup_fraction": 0.1,
+    "label_smoothing": 0.1,
+    "gradient_clip": 1.0,
+    "precision": "bf16",
+    "selection_metric": "uar",
+    "cache_visual_features": false
+  }
+}

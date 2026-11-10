@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "experiment_name": "iemocap_a1",
+  "dataset": "iemocap",
+  "seed": 2026,
+  "model": {
+    "branch": "audio",
+    "variant": "a1",
+    "pretrained_name": "microsoft/wavlm-large",
+    "revision": "c1423ed94bb01d80a3f5ce5bc39f6026a0f4828c",
+    "freeze_backbone": false,
+    "unfreeze_last_n": 16,
+    "temporal_dim": 512,
+    "temporal_layers": 2,
+    "temporal_heads": 8,
+    "pooling_queries": 4,
+    "position_scale": 10.0,
+    "dropout": 0.2,
+    "sample_rate": 16000
+  },
+  "training": {
+    "batch_size": 2,
+    "accumulation_steps": 16,
+    "epochs": 30,
+    "patience": 8,
+    "num_workers": 0,
+    "backbone_lr": 1e-05,
+    "head_lr": 0.0001,
+    "layer_mix_lr": 0.001,
+    "weight_decay": 0.001,
+    "warmup_fraction": 0.1,
+    "label_smoothing": 0.1,
+    "gradient_clip": 1.0,
+    "precision": "bf16",
+    "selection_metric": "uar"
+  }
+}
