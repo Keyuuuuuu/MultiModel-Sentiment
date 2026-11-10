@@ -1,0 +1,10 @@
+<div class="ecr-native-stage" aria-label="已读回原生帧的有损显示预览与固定裁剪框">
+  <img id="f002-native-image" width="720" height="480" alt="完整原生来源画面的显示预览；叠加框是固定51乘51像素诊断裁剪区域，不是视觉归因">
+  <svg class="ecr-native-overlay" viewBox="0 0 720 480" aria-hidden="true"><rect x="189" y="194" width="51" height="51" fill="none" stroke="var(--ecr-accent)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+</div>
+<span class="text-small">720×480原生PNG已读回 · 当前为有损显示预览 · 框为固定诊断裁剪范围，非视觉归因</span>
+<style>
+#f002-av-reference-replay .ecr-native-stage{position:relative;width:100%}
+#f002-av-reference-replay #f002-native-image{display:block;width:100%;height:auto}
+#f002-av-reference-replay .ecr-native-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+</style>

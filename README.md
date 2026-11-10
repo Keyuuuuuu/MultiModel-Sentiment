@@ -32,3 +32,12 @@ python -m avemotion.splits --manifest data/crema_prepared.jsonl --output data/cr
 IEMOCAP 双人视频需要经过核验的目标说话人 ROI 与时间对齐。语音分支可以用 `scripts/prepare_iemocap_audio_only.py` 独立准备输入。首次加载预训练编码器需要下载对应权重。
 
 CREMA-D 融合实验包含固定权重晚期融合和基于冻结特征的拼接、门控与交叉注意力。入口是 `scripts/run_fixed_fusion.py`、`scripts/cache_frozen_fusion_features.py` 和 `scripts/run_learned_fusion.py`。缓存融合依赖已登记的分支权重与划分，离线运行使用 `--device cpu`。
+
+`analysis/interpretability/` 包含模型中间层记录、时间轴回放、输入归因与匹配时窗干预。用合成输入检查记录和归因接口：
+
+```sh
+python -m pytest -q tests/test_interpretability_trace.py tests/test_interpretability_input_attribution.py
+python -m analysis.interpretability.make_fixture_traces --help
+```
+
+`legacy/iemocap/` 保留早期 CorrPool 消融和三裁剪评估脚本，使用原来的留一会话协议和独立依赖。

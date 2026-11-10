@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "policy_id": "FROZEN_ENDPOINT_COHORT_REMAINING_TRAIN_CASES_EXECUTION_V1",
+  "method_policy_sha256": "927934f1aa583b51159897ebcff5b849e7a93bf4dcead3fb6aaea319e289aad1",
+  "queue_sha256": "265b00fc32a3f3b31c3fa84cbb5737f75d9c0115c01ce27152419f23f8bfd303",
+  "engineering_phase_b_manifest_sha256": "a2a8a1830b52287fdf55cc9197d4325ef40d00a2ec4b8f2d6c6d9202739f0f5f",
+  "scope": "one_of_remaining23_original_frozen_train_cases_no_val_no_engineering_rerun",
+  "resource_policy": {
+    "schema_version": 1,
+    "policy_id": "FROZEN_ENDPOINT_COHORT_SINGLE_TRAIN_CASE_CPU_V1",
+    "minimum_available_physical_bytes": 3758096384,
+    "minimum_process_commit_bytes": 2684354560,
+    "maximum_process_commit_bytes": 2684354560,
+    "physical_reserve_bytes": 1073741824,
+    "system_commit_reserve_bytes": 1073741824,
+    "minimum_free_output_disk_bytes": 1073741824,
+    "maximum_worker_seconds": 150,
+    "cooperative_worker_seconds": 120,
+    "emergency_available_physical_bytes": 536870912,
+    "emergency_system_commit_headroom_bytes": 536870912,
+    "maximum_active_processes": 1,
+    "kill_on_close": true,
+    "maximum_model_forwards": 19,
+    "maximum_input_backward_calls": 1
+  },
+  "readback_resource_policy": {
+    "maximum_process_commit_bytes": 1073741824,
+    "maximum_worker_seconds": 60,
+    "minimum_available_physical_bytes": 1610612736,
+    "minimum_system_commit_headroom_bytes": 1610612736,
+    "emergency_available_physical_bytes": 536870912,
+    "maximum_active_processes": 1,
+    "kill_on_close": true
+  },
+  "batch": {
+    "maximum_cases": 23,
+    "maximum_controller_seconds": 3500,
+    "minimum_remaining_seconds_before_new_case": 240,
+    "pre_spawn_resource_defer_stops_current_batch": true,
+    "same_spawned_case_not_automatically_retried": true,
+    "source_parent_input_protocol_forward_drift_stops_batch": true,
+    "numeric_or_positive_support_exclusion_continues_other_train_cases": true,
+    "successful_negative_effects_remain_complete": true,
+    "validation_execution_authorized": false
+  },
+  "conditions": [
+    "original",
+    "identity",
+    "target_zero",
+    "low_zero",
+    "random_zero"
+  ],
+  "gradient_calls_per_case": 1,
+  "reference_forwards_per_case": 1,
+  "differentiable_gradient_forwards_per_case": 1,
+  "local_FD_forwards_per_case": 12,
+  "maximum_controls_forwards_per_case": 5,
+  "CPU_local_only": true,
+  "GPU_training_download_remote_or_paid_actions": false
+}

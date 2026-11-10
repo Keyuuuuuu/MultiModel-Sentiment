@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "policy_id": "VISUAL_V0_RGB_DATASET_LUT_PROBE_V1",
+  "origin": "synthetic_fixture",
+  "fixture_id": "visual_v0_rgb_dataset_lut_probe_v1",
+  "case_ids": [
+    "synthetic-rgb-lut-010-t1",
+    "synthetic-rgb-lut-010-t3",
+    "synthetic-rgb-lut-010-t16"
+  ],
+  "frame_counts": [
+    1,
+    3,
+    16
+  ],
+  "partition": "train",
+  "label_index": 1,
+  "analysis_view": "fixed_eval_no_flip",
+  "dataset_source_sha256": "4c904d79de24ff07afe827e14e493b9d37845196cea5a7a947354110a058dc79",
+  "maximum_model_forwards": 0,
+  "maximum_input_backward_calls": 0,
+  "maximum_dataset_evaluations": 3,
+  "implementation": "actual_EmotionDataset_trainingFalse_getitem_then_collate_batch_single",
+  "LUT_entries_per_channel": 256,
+  "LUT_channel_count": 3,
+  "table_invariance": "all_occurrences_and_three_registered_shapes_exact_bits",
+  "trained_parent_bound": false,
+  "real_visual_numeric_admission": false,
+  "execution_authorized": false
+}

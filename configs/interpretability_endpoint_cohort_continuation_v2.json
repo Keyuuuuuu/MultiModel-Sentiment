@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "policy_id": "FROZEN_TRAIN_PUBLICATION_AND_SERIAL_CONTINUATION_V2",
+  "original_batch_header_sha256": "995a915a9407c39f409994695b4efa2aa830e8c5e77f5dbfe1e066bf8081ded4",
+  "original_execution_policy_sha256": "04933b3dee70754abc23388afc77c30609a65c2485047bdf0007843e4a419172",
+  "original_model_producer_sha256": "173c32494a522bc071b140989ff9b11d49fca7eebcf14940e2e6b0c6bf661232",
+  "original_case_reader_sha256": "73d63317d820b748a9118e1530b53c460bee01e5e648ed013cdc8312d236290a",
+  "maximum_controller_seconds": 3500,
+  "minimum_remaining_seconds_before_new_model_case": 240,
+  "maximum_new_model_workers": 22,
+  "maximum_normal_publication_path_characters": 240,
+  "minimum_unstarted_admission_continuation_seconds": 300,
+  "measured_case_publication_has_zero_model_calls": true,
+  "preserve_original_raw_case_request_source_and_all_arrays": true,
+  "short_layout": {"requests": "q", "raw_cases": "r", "publications": "p", "admissions": "a", "readbacks": "v"},
+  "case_failure_stops_new_dispatch": true,
+  "unknown_or_spawned_case_is_never_model_retried": true,
+  "validation_execution_authorized": false,
+  "GPU_training_remote_download_or_paid_action": false
+}

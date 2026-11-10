@@ -1,0 +1,50 @@
+<style>
+#f007-replay { display:grid; gap:calc(var(--font-size-base) * 1); }
+#f007-replay .f007-caption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; }
+#f007-replay .f007-media { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:calc(var(--font-size-base) * 1); align-items:start; }
+#f007-replay .f007-picture, #f007-replay .f007-transport { display:grid; gap:calc(var(--font-size-base) * .6); margin:0; min-width:0; }
+#f007-replay .f007-picture video { display:block; width:100%; aspect-ratio:3/2; object-fit:contain; background:var(--muted); }
+#f007-replay .f007-state { display:grid; gap:5px; margin:0; }
+#f007-replay .f007-state div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:baseline; }
+#f007-replay .f007-state dt, #f007-replay .f007-state dd { margin:0; }
+#f007-replay .f007-state dt { color:var(--muted-foreground); }
+#f007-replay #cc-player { display:none; }
+#f007-replay #cc-origin { color:var(--muted-foreground); }
+#f007-replay #endpoint-cohort-controls header { align-items:center; }
+#f007-replay #endpoint-cohort-controls .cc-plots { align-items:start; }
+#f007-replay #endpoint-cohort-controls .cc-plots section { min-width:0; }
+#f007-replay #f007-fault:empty { display:none; }
+#f007-replay .f007-separator { margin:0; border:0; border-top:1px solid var(--border); }
+@media (max-width:690px) {
+  #f007-replay .f007-media { grid-template-columns:minmax(0,1fr); }
+  #f007-replay #endpoint-cohort-controls .cc-plots section[aria-label="当前条件实际保存的具名层响应"] { grid-row:1; }
+}
+</style>
+<div class="f007-media" aria-label="F007 原视频、录音与模型回放">
+  <figure class="f007-picture">
+    <video id="f007-video" src="__F007_VIDEO_URI__" muted playsinline preload="auto" aria-label="F007 原视频的三秒画面代理"></video>
+    <figcaption class="f007-caption text-small">
+      <span>原视频画面 · 双人机位</span>
+      <span id="f007-source-time" class="tabular-nums">原片 46.53125 s</span>
+    </figcaption>
+  </figure>
+  <div class="f007-transport">
+    <dl class="f007-state text-small" aria-label="媒体与模型证据状态">
+      <div><dt>局部源音轨时基</dt><dd id="f007-clock-status">__F007_CLOCK_STATUS__</dd></div>
+      <div><dt>物理视听对齐</dt><dd>待验证</dd></div>
+      <div><dt>目标人物 ROI</dt><dd>待验证</dd></div>
+      <div><dt>视觉模型</dt><dd>待接入</dd></div>
+    </dl>
+    <div class="viz-row">
+      <button id="f007-play" class="btn btn-primary" type="button" disabled>播放</button>
+      <span id="f007-player-status" class="text-small" role="status">正在加载原画面与录音</span>
+    </div>
+    <p id="f007-fault" class="text-destructive" role="alert"></p>
+    __F007_CONTROLS__
+    <details><summary>原片来源与对齐依据</summary>
+      <p class="text-small">__F007_TIMELINE_NOTE__</p>
+      <p class="text-small">画面始终来自同一原片。条件切换更新保存的音频响应，试听来源切换保留时间位置。</p>
+    </details>
+  </div>
+</div>
+<hr class="f007-separator">

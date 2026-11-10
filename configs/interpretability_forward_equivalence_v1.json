@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "policy_id": "INTERPRETABILITY-FP32-FORWARD-EQUIVALENCE-V1",
+  "work_package": "INPUT-ATTRIBUTION-002",
+  "parent_work_package": "INPUT-ATTRIBUTION-001",
+  "precision": "fp32",
+  "logit_max_absolute_error": 0.000001,
+  "probability_max_absolute_error": 0.000001,
+  "relative_tolerance": 0.0,
+  "identical_argmax_required": true,
+  "finite_inputs_outputs_required": true,
+  "floating_model_input_output_dtype": "torch.float32",
+  "scope": "original_eval_vs_differentiable_forward_only",
+  "scientific_status": "engineering_protocol_revision_after_prior_path_drift_observation",
+  "faithfulness_or_ig_completeness_threshold": false,
+  "changes_existing_research_cache_thresholds": false
+}

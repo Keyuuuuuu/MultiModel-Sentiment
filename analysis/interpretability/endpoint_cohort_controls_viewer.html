@@ -1,0 +1,98 @@
+<style>
+#endpoint-cohort-controls{color:var(--foreground);background:transparent;display:grid;gap:calc(var(--font-size-base)*1)}
+#endpoint-cohort-controls *{box-sizing:border-box;min-width:0}
+#endpoint-cohort-controls header{display:flex;flex-wrap:wrap;gap:calc(var(--font-size-base)*.5);align-items:baseline;padding-right:90px}
+#endpoint-cohort-controls .cc-controls{display:flex;flex-wrap:wrap;align-items:center;gap:calc(var(--font-size-base)*.5)}
+#endpoint-cohort-controls .cc-plots{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:calc(var(--font-size-base)*1)}
+#endpoint-cohort-controls .cc-group{display:grid;align-content:start;gap:calc(var(--font-size-base)*.5)}
+#endpoint-cohort-controls audio,#endpoint-cohort-controls input[type=range],#endpoint-cohort-controls svg,#endpoint-cohort-controls canvas{display:block;width:100%;max-width:100%}
+#endpoint-cohort-controls canvas{height:200px}
+#endpoint-cohort-controls .cc-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:calc(var(--font-size-base)*.5)}
+#endpoint-cohort-controls .cc-prob-track{height:5px;background:var(--muted);margin-top:calc(var(--font-size-base)*.25);overflow:hidden}
+#endpoint-cohort-controls .cc-prob-fill{height:100%;background:var(--viz-series-1)}
+#endpoint-cohort-controls pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#endpoint-cohort-controls .cc-swatch{display:inline-block;width:12px;height:8px;background:var(--viz-series-1);margin-right:4px}
+#endpoint-cohort-controls .cc-swatch-negative{background:var(--viz-series-2)}
+#endpoint-cohort-controls .cc-axis{fill:var(--foreground);font-size:12px}
+#endpoint-cohort-controls .cc-structure{stroke:var(--border);fill:none;stroke-width:1}
+#endpoint-cohort-controls .cc-wave{stroke:var(--viz-series-1);fill:none;stroke-width:1.2}
+#endpoint-cohort-controls .cc-cursor{stroke:var(--foreground);stroke-width:1.5}
+@media(max-width:760px){#endpoint-cohort-controls .cc-plots{grid-template-columns:1fr}}
+@media(max-width:400px){#endpoint-cohort-controls header{padding-right:0}}
+</style>
+<div id="endpoint-cohort-controls" aria-label="真实四类音频模型的五条件比较">
+  <header><h2>听声音，比较实际删改</h2><span id="cc-origin" class="text-small">来源待读取</span></header>
+  <div id="cc-paths" class="viz-controls" role="group" aria-label="选择实际保存的前向路径">
+    <button class="btn" type="button" data-path="original" aria-pressed="true">原始输入</button>
+    <button class="btn" type="button" data-path="identity" aria-pressed="false">原样副本</button>
+    <button class="btn" type="button" data-path="target_zero" aria-pressed="false">高分窗置零</button>
+    <button class="btn" type="button" data-path="low_zero" aria-pressed="false">最低有符号分窗置零</button>
+    <button class="btn" type="button" data-path="random_zero" aria-pressed="false">同宽随机窗置零</button>
+  </div>
+  <div class="cc-controls"><label class="form-label" for="cc-audio-source">试听来源</label><select id="cc-audio-source" class="form-select"><option value="original_recording">原始录音 · 精确裁剪</option><option value="model_input">实际模型输入 · 缩放试听</option></select><span id="cc-current-path" class="text-small" aria-live="polite"></span></div>
+  <audio id="cc-player" controls preload="metadata" aria-label="同一样本的原始录音精确裁剪"></audio>
+  <div class="cc-heading"><label class="form-label" for="cc-time">共用位置 <output id="cc-current" class="tabular-nums">0.000 s</output></label><span id="cc-original-position" class="text-small tabular-nums"></span></div>
+  <input id="cc-time" class="form-range" type="range" min="0" value="0" step="0.0000625" aria-label="音频、输入波形与保存时序响应的共用时间">
+  <div class="cc-heading text-small"><span id="cc-audio-note"></span><span id="cc-source-offset" class="tabular-nums"></span></div>
+  <div class="cc-plots">
+    <section class="cc-group" aria-label="实际归一化模型输入与固定整片概率">
+      <div class="cc-heading"><h3>当前条件实际输入</h3><span id="cc-selected-window" class="text-small"></span></div>
+      <svg id="cc-wave" role="img" aria-label="实际归一化输入的分桶均值，横轴片段秒，纵轴归一化幅度"></svg>
+      <h3>候选局部敏感度 · 原始参考</h3>
+      <svg id="cc-sensitivity" role="img" aria-label="原始参考有符号gradient乘input分桶和，不是贡献比例"></svg>
+      <span class="text-small">已做两方向局部数值检查；不认证完整梯度或时段排序。切条件不重算此曲线。</span>
+      <div class="cc-heading"><h3>完整片段输出</h3><span id="cc-target" class="text-small"></span></div>
+      <table class="table table-sm" aria-label="当前条件四类完整片段概率，拖动不会重新推理"><thead><tr><th scope="col">类别</th><th scope="col" class="text-end">得分 logit</th><th scope="col" class="text-end">概率</th></tr></thead><tbody id="cc-probabilities"></tbody></table>
+      <span class="text-small">完整片段概率固定；播放与拖动不重新推理。</span>
+      <h3>固定目标的实际删改比较</h3>
+      <table class="table table-sm" aria-label="五条件固定目标的实际下降，负值表示概率或得分升高"><thead><tr><th scope="col">条件</th><th scope="col" class="text-end">得分下降</th><th scope="col" class="text-end">概率下降 pp</th></tr></thead><tbody id="cc-drops"></tbody></table>
+      <div class="cc-heading"><span>高分窗下降 − 随机窗下降</span><strong id="cc-effect-random" class="tabular-nums"></strong></div>
+      <div class="cc-heading"><span>高分窗下降 − 最低有符号分窗下降</span><strong id="cc-effect-low" class="tabular-nums"></strong></div>
+      <span class="text-small">下降 = 原始值 − 修改值；负值完整保留。最低分可为最负分，并非最低绝对重要性。仅匹配窗宽和有效点，不匹配能量或内容。</span>
+    </section>
+    <section class="cc-group" aria-label="当前条件实际保存的具名层响应">
+      <div class="cc-heading"><h3>当前条件 · 内部响应</h3><span id="cc-layer-shape" class="text-small"></span></div>
+      <div id="cc-modules" class="viz-controls" role="group" aria-label="选择实际采集的层"></div>
+      <div class="cc-heading text-small"><span id="cc-layer-name"></span><span><i class="cc-swatch"></i>正响应 <i class="cc-swatch cc-swatch-negative"></i>负响应</span></div>
+      <canvas id="cc-layer" height="200" role="img" aria-label="当前条件独立保存的内部响应矩阵，属于激活而非类别归因"></canvas>
+      <span id="cc-layer-selection" class="text-small"></span>
+      <div class="cc-heading text-small"><span>同一层五条件使用固定色标</span><span id="cc-layer-range" class="tabular-nums"></span></div>
+      <details><summary>原张量与预览来源</summary><pre id="cc-layer-details" class="text-small"></pre></details>
+    </section>
+  </div>
+  <div class="cc-heading text-small" aria-label="本页绑定的分析范围"><span id="cc-quality">本页为一个真实样本的局部检查与五条件实际比较</span><span>非排名证书 · 非忠实性证明 · 视频未接入</span></div>
+  <details><summary>样本、真实父模型与音源</summary><pre id="cc-provenance" class="text-small"></pre></details>
+</div>
+<script id="cc-payload" type="application/json">__ENDPOINT_COHORT_CONTROLS_PAYLOAD__</script>
+<script>
+(() => {
+  const root=document.getElementById('endpoint-cohort-controls'),data=JSON.parse(document.getElementById('cc-payload').textContent),el=id=>root.querySelector('#'+id),player=el('cc-player');
+  if(data.kind!=='real_endpoint_cohort_five_controls_v1'||data.actual_trained_parent_bound!==true||data.classes.join(',')!=='ang,hap,neu,sad'||!Number.isInteger(data.fixed_target_index)||data.fixed_target_index<0||data.fixed_target_index>3||data.fixed_target_class!==data.classes[data.fixed_target_index]||data.local_quality_assessed!==true||data.controls_executed!==true||data.sensitivity.scope!=='original_reference_only'||data.sensitivity.ranking_certificate!==false||data.paired_AV!==false)throw Error('仅允许已绑定真实父模型的四类五条件结果');
+  const labels={original:'原始输入',identity:'原样副本',target_zero:'高分窗置零',low_zero:'最低有符号分窗置零',random_zero:'同宽随机窗置零'},classes={ang:'愤怒',hap:'高兴',neu:'中性',sad:'悲伤'},duration=data.audio.duration_s;
+  const state={path:'original',module:'sequence',source:'original_recording',time_s:0},text=(id,value)=>{el(id).textContent=value;},selected=()=>data.paths.find(p=>p.path===state.path),clamp=t=>Math.max(0,Math.min(duration,Number.isFinite(t)?t:0));
+  let loading=true,pendingSeek=0,frame=0,lastPaint=0;
+  function layerFor(path,name){if(name==='sequence'){const s=path.sequence;return{name:'有效时序表示',rows:s.values,time:true,source_shape:s.original_shape,preview_shape:[s.values.length,s.values[0].length],row_index_ranges:s.row_index_ranges,column_index_ranges:s.column_index_ranges,sha256:s.sha256,reduction:s.reduction};}const m=path.modules.find(m=>m.name===name);if(!m)throw Error('当前条件没有这层，不回填另一条路径');return{...m,time:false,source_shape:m.shape,preview_shape:[m.rows.length,m.rows[0].length]};}
+  function formatWindow(w,rate){return w?{label:(w.start_sample/rate).toFixed(2)+'–'+(w.end_sample_exclusive/rate).toFixed(2)+'秒 · '+((w.end_sample_exclusive-w.start_sample)/rate).toFixed(2)+'秒',samples:'精确样本区间：['+w.start_sample+','+w.end_sample_exclusive+')'}:{label:'原始输入，未修改',samples:'完整原始模型输入'};}
+  function sourceURI(source,payload,condition){const c=payload.paths.find(p=>p.path===condition),uri=source==='original_recording'?payload.original_audio.audio_data_uri:payload.audio.sources[c.audio_key];if(typeof uri!=='string'||!uri.startsWith('data:audio/wav;base64,'))throw Error('只允许当前实际条件的嵌入WAV');return uri;}
+  function save(){window.openai?.setWidgetState?.({modelContent:{sample_id:data.sample_id,phase_b_manifest_sha256:data.phase_b_manifest_sha256,source_audio_sha256:data.original_audio.source_audio_sha256,path:state.path,module:state.module,audio_source:state.source,time_s:state.time_s},privateContent:null}).catch(()=>{});}
+  function restore(saved){const v=saved?.modelContent;if(!v||v.sample_id!==data.sample_id||v.phase_b_manifest_sha256!==data.phase_b_manifest_sha256||v.source_audio_sha256!==data.original_audio.source_audio_sha256)return false;if(data.path_order.includes(v.path))state.path=v.path;const p=selected();state.module=v.module==='sequence'||p.modules.some(m=>m.name===v.module)?v.module:'sequence';state.source=['original_recording','model_input'].includes(v.audio_source)?v.audio_source:'original_recording';state.time_s=clamp(v.time_s);return true;}
+  function css(name){const node=document.createElement('span');node.style.color='var('+name+')';node.hidden=true;root.appendChild(node);const color=getComputedStyle(node).color;node.remove();return color;}
+  function svgNode(tag,attrs,value){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;}
+  function seriesPlot(id,values,times,extent,ylabel){const svg=el(id),width=Math.max(240,Math.round(svg.getBoundingClientRect().width)),height=190,p={l:66,r:width-12,t:36,b:height-48},x=t=>p.l+t/duration*(p.r-p.l),y=v=>(p.t+p.b)/2-v/extent*(p.b-p.t)/2;svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.replaceChildren();svg.append(svgNode('rect',{x:p.l,y:p.t,width:p.r-p.l,height:p.b-p.t,class:'cc-structure','data-chart-frame':''}),svgNode('line',{x1:p.l,y1:y(0),x2:p.r,y2:y(0),class:'cc-structure'}));for(const v of[-extent,0,extent])svg.append(svgNode('text',{x:p.l-6,y:y(v)+4,'text-anchor':'end',class:'cc-axis'},v===0?'0':v.toFixed(2)));[0,duration/2,duration].forEach((v,i)=>svg.append(svgNode('text',{x:x(v),y:p.b+17,'text-anchor':i===0?'start':i===2?'end':'middle',class:'cc-axis'},v.toFixed(2))));svg.append(svgNode('text',{x:(p.l+p.r)/2,y:height-5,'text-anchor':'middle',class:'cc-axis axis-title','data-axis':'x'},'片段时间（秒）'),svgNode('text',{x:0,y:12,class:'cc-axis axis-title','data-axis':'y'},ylabel));svg.append(svgNode('path',{d:values.map((v,i)=>(i?'L':'M')+x(times[i]).toFixed(2)+','+y(v).toFixed(2)).join(' '),class:'cc-wave'}),svgNode('line',{x1:x(state.time_s),x2:x(state.time_s),y1:p.t,y2:p.b,class:'cc-cursor','data-time-cursor':''}));}
+  function wave(){const p=selected();seriesPlot('cc-wave',p.waveform,p.times_s,Math.max(data.audio.original_peak*1.05,1e-12),'归一化幅度 · 分桶均值');}
+  function sensitivityPlot(){const s=data.sensitivity;seriesPlot('cc-sensitivity',s.signed_bin_sums,s.times_s,Math.max(...s.signed_bin_sums.map(Math.abs),1e-12)*1.05,'有符号分桶和');}
+  const extents=new Map();
+  function extentFor(name){if(!extents.has(name)){let value=1e-12;for(const p of data.paths)for(const row of layerFor(p,name).rows)for(const v of row)value=Math.max(value,Math.abs(v));extents.set(name,value);}return extents.get(name);}
+  function layer(){const p=selected(),m=layerFor(p,state.module),canvas=el('cc-layer'),width=Math.max(200,Math.round(canvas.getBoundingClientRect().width)),height=200,ratio=Math.min(2,devicePixelRatio||1);canvas.width=width*ratio;canvas.height=height*ratio;const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);const extent=extentFor(state.module),positive=css('--viz-series-1'),negative=css('--viz-series-2'),w=width/m.rows[0].length,h=height/m.rows.length;for(let r=0;r<m.rows.length;r++)for(let c=0;c<m.rows[r].length;c++){const v=m.rows[r][c];ctx.globalAlpha=Math.abs(v)/extent;ctx.fillStyle=v<0?negative:positive;ctx.fillRect(c*w,r*h,Math.ceil(w),Math.ceil(h));}ctx.globalAlpha=1;text('cc-layer-name',labels[state.path]+' · '+m.name);text('cc-layer-shape','显示维度 '+m.preview_shape.join(' × '));text('cc-layer-range',(-extent).toPrecision(4)+' ～ '+extent.toPrecision(4));if(m.time){let i=0;p.sequence.times_s.forEach((t,k)=>{if(Math.abs(t-state.time_s)<Math.abs(p.sequence.times_s[i]-state.time_s))i=k;});ctx.strokeStyle=css('--foreground');ctx.lineWidth=2;ctx.strokeRect(1,i*h+1,width-2,Math.max(2,h-2));text('cc-layer-selection','保存时序锚点 '+p.sequence.times_s[i].toFixed(4)+' s · 激活RMS '+p.sequence.rms[i].toPrecision(5)+'，不是类别贡献。');}else text('cc-layer-selection','实际模块张量索引；没有独立时间映射，不随拖动伪造瞬时响应。');text('cc-layer-details',JSON.stringify({path:state.path,name:m.name,source_shape:m.source_shape,preview_shape:m.preview_shape,row_index_ranges:m.row_index_ranges,column_index_ranges:m.column_index_ranges,raw_tensor_sha256:m.sha256,time_axis:m.time?'saved_valid_relative_anchors_only':null,reduction:m.reduction,preview_rounding:'7 significant digits'},null,2));canvas.dataset.path=state.path;canvas.dataset.module=state.module;}
+  function controls(){el('cc-paths').querySelectorAll('[data-path]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.path===state.path)));el('cc-modules').replaceChildren();[{name:'sequence',label:'有效时序表示'},...selected().modules.map(m=>({name:m.name,label:m.name.replace(/^backbone\./,'')}))].forEach(m=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.module=m.name;b.textContent=m.label;b.setAttribute('aria-pressed',String(m.name===state.module));b.addEventListener('click',()=>{state.module=m.name;controls();layer();save();});el('cc-modules').append(b);});text('cc-current-path',labels[state.path]);el('cc-audio-source').value=state.source;text('cc-audio-note',state.source==='original_recording'?'原始录音始终未经编辑；波形和内部响应仍属于所选条件。':'试听当前条件实际模型输入，所有条件按同一原始峰值缩放；归一化零不是原声物理静音。');const w=formatWindow(selected().window,data.audio.sample_rate);text('cc-selected-window',w.label);el('cc-selected-window').setAttribute('data-tooltip',w.samples);}
+  function probabilities(){const p=selected();el('cc-probabilities').replaceChildren();data.classes.forEach((code,i)=>{const row=document.createElement('tr'),name=document.createElement('th'),logit=document.createElement('td'),prob=document.createElement('td'),track=document.createElement('div'),fill=document.createElement('div');name.scope='row';name.textContent=classes[code]+(i===data.fixed_target_index?' · 固定目标':'');logit.className=prob.className='text-end tabular-nums';logit.textContent=p.logits[i].toFixed(6);prob.textContent=(p.probabilities[i]*100).toFixed(4)+'%';track.className='cc-prob-track';fill.className='cc-prob-fill';fill.style.width=(p.probabilities[i]*100)+'%';track.append(fill);prob.append(track);row.append(name,logit,prob);row.dataset.class=code;el('cc-probabilities').append(row);});el('cc-probabilities').dataset.path=state.path;}
+  function effects(){el('cc-drops').replaceChildren();for(const p of data.paths){const row=document.createElement('tr'),name=document.createElement('th'),logit=document.createElement('td'),prob=document.createElement('td');name.scope='row';name.textContent=labels[p.path];logit.className=prob.className='text-end tabular-nums';logit.textContent=p.logit_drop.toFixed(6);prob.textContent=p.probability_drop_pp.toFixed(5);row.dataset.condition=p.path;row.append(name,logit,prob);el('cc-drops').append(row);}text('cc-effect-random',data.effects.target_minus_random_logit_drop.toFixed(6)+' logit · '+data.effects.target_minus_random_probability_drop_pp.toFixed(5)+' pp');text('cc-effect-low',data.effects.target_minus_low_logit_drop.toFixed(6)+' logit · '+data.effects.target_minus_low_probability_drop_pp.toFixed(5)+' pp');}
+  function draw(){wave();sensitivityPlot();layer();el('cc-time').value=state.time_s;text('cc-current',state.time_s.toFixed(3)+' s');text('cc-original-position','原录音 '+(data.original_audio.source_start_s+state.time_s).toFixed(5)+' s');}
+  function fromAudio(){if(loading)return;state.time_s=clamp(player.currentTime);draw();}
+  function tick(stamp){if(player.paused)return;if(stamp-lastPaint>30){fromAudio();lastPaint=stamp;}frame=requestAnimationFrame(tick);}
+  function setAudio(){player.pause();cancelAnimationFrame(frame);pendingSeek=state.time_s;loading=true;player.src=sourceURI(state.source,data,state.path);player.setAttribute('aria-label',state.source==='original_recording'?'同一样本原始录音精确裁剪':'当前真实模型输入缩放试听');player.load();controls();probabilities();draw();}
+  el('cc-paths').querySelectorAll('[data-path]').forEach(b=>b.addEventListener('click',()=>{state.path=b.dataset.path;setAudio();save();}));el('cc-audio-source').addEventListener('change',e=>{state.source=e.target.value;setAudio();save();});el('cc-time').addEventListener('input',()=>{state.time_s=clamp(Number(el('cc-time').value));pendingSeek=state.time_s;if(!loading&&player.readyState>=1)player.currentTime=state.time_s;draw();});el('cc-time').addEventListener('change',save);
+  player.addEventListener('loadedmetadata',()=>{if(player.currentSrc&&player.currentSrc!==sourceURI(state.source,data,state.path))return;player.currentTime=Math.min(pendingSeek,Number.isFinite(player.duration)?player.duration:duration);loading=false;fromAudio();});player.addEventListener('timeupdate',fromAudio);player.addEventListener('seeking',fromAudio);player.addEventListener('play',()=>{lastPaint=0;cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);});player.addEventListener('pause',()=>{cancelAnimationFrame(frame);if(!loading){fromAudio();save();}});player.addEventListener('ended',()=>{state.time_s=duration;draw();save();});
+  text('cc-origin','真实训练音频模型 · 五条件实际重算');text('cc-target','固定真类：'+classes[data.fixed_target_class]+' / '+data.fixed_target_class+' · 索引'+data.fixed_target_index);text('cc-source-offset','原声 ['+data.original_audio.first_source_sample+','+data.original_audio.last_source_sample_exclusive+') 样本 · '+data.original_audio.source_start_s.toFixed(5)+'–'+data.original_audio.source_end_s.toFixed(5)+' s');text('cc-provenance',JSON.stringify({sample_id:data.sample_id,case_id:data.case_id,partition:data.partition,classes:data.classes,fixed_target_index:data.fixed_target_index,phase_b_manifest_sha256:data.phase_b_manifest_sha256,source_audio_sha256:data.original_audio.source_audio_sha256,normalized_input_sha256:data.audio.normalized_input_sha256,original_PCM_crop:[data.original_audio.first_source_sample,data.original_audio.last_source_sample_exclusive],model_input_listening_scale:data.audio.model_input_playback_scale,...data.provenance,local_quality_assessed:true,candidate_sensitivity_displayed:true,controls_executed:true,paired_AV:false,historical_BF16_reproduction_claim:false},null,2));el('cc-time').max=duration;restore(window.openai?.widgetState);effects();setAudio();new ResizeObserver(draw).observe(root);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',draw);window.addEventListener('openai:set_globals',e=>{if(restore(e.detail?.globals?.widgetState))setAudio();});
+})();
+</script>

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "policy_id": "VISUAL_V0_RGB_DATASET_CPU_ENGINEERING_V1",
+  "scope": "synthetic_RGB_Dataset_preprocessing_only_no_model_or_real_parent",
+  "minimum_available_physical_bytes": 2684354560,
+  "minimum_system_commit_headroom_bytes": 2684354560,
+  "maximum_process_commit_bytes": 1073741824,
+  "minimum_free_output_disk_bytes": 268435456,
+  "emergency_available_physical_bytes": 536870912,
+  "emergency_system_commit_headroom_bytes": 536870912,
+  "maximum_worker_seconds": 90,
+  "cooperative_worker_seconds": 60,
+  "maximum_active_processes": 1,
+  "kill_on_close": true,
+  "maximum_model_forwards": 0,
+  "maximum_input_backward_calls": 0,
+  "maximum_torch_threads": 1,
+  "maximum_output_bytes": 268435456,
+  "maximum_log_bytes_per_stream": 2097152,
+  "maximum_dataset_evaluations": 3
+}

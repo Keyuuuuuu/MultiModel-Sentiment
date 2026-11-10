@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>研究回放 · 真实媒体与视觉工具</title>
+  <style>
+    :root{color-scheme:light dark;--bg:#f3f6f8;--panel:#fff;--text:#172633;--muted:#526575;--line:#ced9e1;--accent:#116b68;--accent-soft:#e7f5f1;--pending:#795721;--pending-soft:#fcf3df;--focus:#005bcb}
+    @media(prefers-color-scheme:dark){:root{--bg:#101a21;--panel:#182731;--text:#edf4f8;--muted:#b1c0cb;--line:#3b505e;--accent:#96ddd0;--accent-soft:#203e3d;--pending:#f1d296;--pending-soft:#3b3223;--focus:#83baff}}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-width:0;max-width:100%;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+    body{padding:clamp(12px,3vw,28px)}
+    main{width:min(1180px,100%);margin:auto;min-width:0}
+    h1{margin:0;font-size:clamp(1.45rem,4vw,2rem);line-height:1.35;letter-spacing:-.02em}
+    h2{margin:0;font-size:1.1rem;line-height:1.45}
+    p{margin:.6rem 0 0;overflow-wrap:anywhere}
+    .eyebrow{margin:0 0 .35rem;color:var(--accent);font-size:.82rem;font-weight:700;letter-spacing:.08em}
+    .intro{max-width:78ch;color:var(--muted)}
+    .status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0}
+    .status-card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+    .status-card dt{font-size:.87rem;color:var(--muted)}
+    .status-card dd{margin:5px 0 0;font-weight:700}
+    .ready{color:var(--accent)}
+    .pending{color:var(--pending)}
+    .switcher{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px 14px 0 0;min-width:0}
+    .tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+    button{appearance:none;min-height:46px;min-width:44px;padding:10px 16px;max-width:100%;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit;font-weight:650;text-align:left;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
+    button[aria-selected="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+    button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+    .scope-note{padding:12px 14px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:4px;min-width:0}
+    .scope-note[data-source="tool"]{border-left-color:var(--pending);background:var(--pending-soft)}
+    .scope-note p{font-size:.92rem}
+    .source-state{font-size:.82rem;color:var(--muted);margin-top:10px;min-height:1.6em}
+    .viewport{min-width:0;background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;overflow:hidden}
+    iframe{display:block;width:100%;min-width:0;max-width:100%;height:900px;border:0;background:var(--panel)}
+    .cohort{margin-top:18px;padding:15px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:.88rem;color:var(--muted)}
+    .cohort strong{color:var(--text)}
+    .footnote{margin:14px 2px 0;font-size:.82rem;color:var(--muted)}
+    [hidden]{display:none!important}
+    @media(max-width:680px){.status-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:18px 0}.status-card{padding:12px}.switcher{padding:12px}.tabs{gap:8px}.tabs button{flex:1 1 140px;padding:10px 12px}.scope-note{padding:10px 12px}}
+  </style>
+</head>
+<body>
+<main id="research-replay-hub">
+  <header>
+    <p class="eyebrow">第二部分 · 可解释性与可验证性</p>
+    <h1>研究回放</h1>
+    <p class="intro">先查看真实人物媒体与已训练音频模型的响应，也可切换到视觉工具回放。两个页面使用不同样本与模型，各自保留时间、目标类别和输出。</p>
+  </header>
+  <dl class="status-grid" aria-label="研究接入状态">
+    <div class="status-card" data-capability="real-media"><dt>真实媒体预览</dt><dd class="ready">已接入</dd></div>
+    <div class="status-card" data-capability="audio-parent"><dt>已训练音频模型</dt><dd class="ready">已接入</dd></div>
+    <div class="status-card" data-capability="visual-parent"><dt>已训练视觉模型</dt><dd class="pending">待接入</dd></div>
+    <div class="status-card" data-capability="global-av-roi"><dt>全局视听对齐与目标 ROI</dt><dd class="pending">尚未验证</dd></div>
+  </dl>
+  <section class="switcher" aria-label="选择回放来源">
+    <div class="tabs" role="tablist" aria-label="回放来源">
+      <button id="tab-real" type="button" role="tab" aria-selected="true" aria-controls="source-panel" tabindex="0" data-source="real">真实媒体与音频模型</button>
+      <button id="tab-tool" type="button" role="tab" aria-selected="false" aria-controls="source-panel" tabindex="-1" data-source="tool">合成视觉工具回放</button>
+    </div>
+    <div id="source-description" class="scope-note" data-source="real">
+      <h2 id="source-heading">真实人物参考 · 已训练音频模型</h2>
+      <p id="source-scope">F002 的真实原声、16 个原生采样画面与已训练音频模型响应可联动查看。画面提供人物参考；已训练视觉模型尚未接入，全局物理视听对齐与目标 ROI 身份仍未验证。</p>
+    </div>
+    <p id="source-status" class="source-state" role="status" aria-live="polite">正在载入真实媒体与音频模型回放。</p>
+  </section>
+  <section id="source-panel" class="viewport" role="tabpanel" aria-labelledby="tab-real" data-source="real" tabindex="0">
+    <iframe id="source-frame" title="真实媒体与已训练音频模型回放" src="about:blank" loading="lazy" allow="autoplay"></iframe>
+  </section>
+  <section class="cohort" aria-label="已冻结真实音频研究概况">
+    <strong>真实音频研究概况</strong>
+    <p>冻结训练集合已记录 17 例完成、7 例因数值质量排除；8 例验证样本依原门槛暂缓。累计 421 次前向、24 次反向。这是已保存研究的静态概要，F002 为队列外诊断例，不计入这些统计。</p>
+  </section>
+  <p class="footnote">这两个来源不是配对的视听模型实验。切换来源会停止并卸载当前页面；时间轴、目标类别和概率不跨页面联用。</p>
+  <noscript><p class="scope-note">此回放需要启用 JavaScript，才能切换页面及使用联动控件。</p></noscript>
+</main>
+<script id="hub-provenance" type="application/json">__VISUAL_V0_HUB_PROVENANCE__</script>
+<script>
+(() => {
+  'use strict';
+  const sources = Object.freeze({
+    real: Object.freeze({url:'real_audio_media_reference.html',heading:'真实人物参考 · 已训练音频模型',title:'真实媒体与已训练音频模型回放',
+      scope:'F002 的真实原声、16 个原生采样画面与已训练音频模型响应可联动查看。画面提供人物参考；已训练视觉模型尚未接入，全局物理视听对齐与目标 ROI 身份仍未验证。',
+      ready:'当前来源：真实媒体与已训练音频模型。'}),
+    tool: Object.freeze({url:'visual_saved_tool.html',heading:'未训练合成视觉模型 · 工具回放',title:'未训练合成视觉模型的已保存工具回放',
+      scope:'这里是合成两帧输入与未训练视觉模型的保存结果，用于检查时间、具名层、固定类别及手工控制的回放工具。梯度方向诊断仍未决，不能作为真实人物解释或已通过数值验证的归因。',
+      ready:'当前来源：未训练合成视觉工具；梯度数值质量仍未决。'})
+  });
+  const frame=document.getElementById('source-frame');
+  const panel=document.getElementById('source-panel');
+  const description=document.getElementById('source-description');
+  const heading=document.getElementById('source-heading');
+  const scope=document.getElementById('source-scope');
+  const status=document.getElementById('source-status');
+  const tabs=Array.from(document.querySelectorAll('[role="tab"]'));
+  let selection='real',generation=0;
+  // Provenance stays inert and is available for saved-artifact inspection.
+  const provenance=JSON.parse(document.getElementById('hub-provenance').textContent);
+  if(!provenance || typeof provenance!=='object' || Array.isArray(provenance)) throw new Error('Saved hub provenance object required');
+  Object.defineProperty(window,'visualReplayHubProvenance',{value:provenance,writable:false,configurable:false});
+
+  function selectSource(source,moveFocus=false){
+    if(!Object.hasOwn(sources,source)) return;
+    const token=++generation,item=sources[source];
+    selection=source;
+    tabs.forEach(tab=>{const chosen=tab.dataset.source===source;tab.setAttribute('aria-selected',String(chosen));tab.tabIndex=chosen?0:-1;if(chosen&&moveFocus)tab.focus();});
+    panel.dataset.source=source;
+    panel.setAttribute('aria-labelledby',source==='real'?'tab-real':'tab-tool');
+    description.dataset.source=source;
+    heading.textContent=item.heading;
+    scope.textContent=item.scope;
+    status.textContent='正在停止当前页面并切换来源。';
+    frame.dataset.source='blank';
+    frame.title='正在切换回放来源';
+    // One browsing context only. Wait for the blank navigation before loading
+    // the other source so a departed page cannot continue its media playback.
+    frame.onload=()=>{
+      if(token!==generation) return;
+      frame.onload=()=>{
+        if(token!==generation) return;
+        status.textContent=item.ready;
+        frame.dataset.loaded='true';
+      };
+      frame.dataset.source=source;
+      frame.dataset.loaded='false';
+      frame.title=item.title;
+      frame.src=item.url;
+    };
+    frame.src='about:blank';
+  }
+  tabs.forEach((tab,index)=>{
+    tab.addEventListener('click',()=>selectSource(tab.dataset.source));
+    tab.addEventListener('keydown',event=>{
+      let next=null;
+      if(event.key==='ArrowRight')next=(index+1)%tabs.length;
+      if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;
+      if(event.key==='Home')next=0;
+      if(event.key==='End')next=tabs.length-1;
+      if(next!==null){event.preventDefault();selectSource(tabs[next].dataset.source,true);}
+    });
+  });
+  window.addEventListener('pagehide',()=>{generation++;frame.onload=null;frame.src='about:blank';});
+  window.addEventListener('pageshow',event=>{if(event.persisted)selectSource(selection);});
+  selectSource('real');
+})();
+</script>
+</body>
+</html>
