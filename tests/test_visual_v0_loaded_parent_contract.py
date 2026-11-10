@@ -1,6 +1,7 @@
 """Ten new pure receipt contracts; synthetic dictionaries are not native runs."""
 from copy import deepcopy
 import hashlib
+import subprocess
 import sys
 import unittest
 
@@ -211,8 +212,14 @@ class LoadedParentContractTests(unittest.TestCase):
         for changed in changes:
             with self.assertRaises(ValueError):
                 validate_loaded_parent_receipt(changed, arguments['plan'])
-        self.assertFalse(any(name == prefix or name.startswith(prefix + '.') for name in sys.modules
-            for prefix in ('torch', 'numpy', 'transformers', 'avemotion.models')))
+        subprocess.run([sys.executable, '-c', """
+import sys
+from analysis.interpretability import visual_v0_loaded_parent_contract, visual_v0_pipeline_contract
+
+prefixes = ('torch', 'numpy', 'transformers', 'avemotion.models')
+assert not any(name == prefix or name.startswith(prefix + '.')
+               for name in sys.modules for prefix in prefixes)
+"""], check=True, timeout=30)
         self.assertFalse(canonical_loaded_parent_json(receipt).endswith(b'\n'))
 
 

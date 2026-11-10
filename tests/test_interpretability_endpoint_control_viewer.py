@@ -6,8 +6,10 @@ import re
 import shutil
 import subprocess
 
+import pytest
+
 TEMPLATE=Path(__file__).resolve().parents[1]/'analysis/interpretability/endpoint_control_viewer.html'
-NODE=shutil.which('node') or 'C:/Users/20111/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe'
+NODE=shutil.which('node')
 
 
 class Elements(HTMLParser):
@@ -26,6 +28,8 @@ def function(name):return next(line.strip() for line in script().splitlines() if
 
 
 def run_node(source,tmp_path):
+    if NODE is None:
+        pytest.skip('Node.js is required for the browser script checks')
     path=tmp_path/'CONTRACT_TEST_ONLY.js';path.write_text(source,'utf-8')
     result=subprocess.run([NODE,str(path)],capture_output=True,text=True,timeout=5)
     assert result.returncode==0,result.stderr
@@ -42,6 +46,7 @@ def test_template_has_one_marker_unique_dom_and_no_network_or_html_injection_cod
     assert "['original','identity','target_zero','low_zero','random_zero']" in text
 
 
+@pytest.mark.skipif(NODE is None, reason='Node.js is required for the browser script checks')
 def test_entire_template_javascript_parses_without_instantiating_data(tmp_path):
     path=tmp_path/'template_without_media.js';path.write_text(script(),'utf-8')
     result=subprocess.run([NODE,'--check',str(path)],capture_output=True,text=True,timeout=5)

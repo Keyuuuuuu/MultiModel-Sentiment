@@ -97,6 +97,8 @@ def test_loader_does_not_mutate_source_bytes_or_arrays(prepared):
 
 def test_real_diagnostic_candidate_is_rejected_without_renaming_its_fields_or_marking_ready():
     path=ROOT/'control_web/.local/iemocap_lossless_storage_probe_20261104R1/Ses01F_impro01_F000_scale1_diagnostic_pngbank.npz'
+    if not path.is_file():
+        pytest.skip('The optional local IEMOCAP diagnostic fixture is absent')
     before=hashlib.sha256(path.read_bytes()).hexdigest()
     row=dict(sample_id='Ses01F_impro01_F000',label=0,prepared_path=str(path),prepared_bytes=path.stat().st_size,
         prepared_sha256=before,prepared_storage_format=FORMAT)
