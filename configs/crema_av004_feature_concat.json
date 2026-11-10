@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "experiment_id": "AV004",
+  "dataset": "CREMA-D",
+  "seed": 2026,
+  "protocol": "P-C-AV-5-Q2",
+  "model": {
+    "audio_dim": 1024,
+    "visual_dim": 256,
+    "dim": 128,
+    "heads": 4,
+    "dropout": 0.2,
+    "num_classes": 6,
+    "family": "concat"
+  },
+  "training": {
+    "epochs": 30,
+    "patience": 6,
+    "batch_size": 64,
+    "accumulation_steps": 1,
+    "num_workers": 0,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.001,
+    "warmup_fraction": 0.1,
+    "label_smoothing": 0.1,
+    "gradient_clip": 1.0,
+    "precision": "bf16",
+    "selection_metric": "uar"
+  },
+  "parent_policy": "C010/V004 fixed same-fold frozen eval",
+  "campaign_id": "SER_AV_RESEARCH_20261019"
+}

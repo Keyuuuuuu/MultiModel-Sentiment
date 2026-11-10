@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "experiment_id": "AV002",
+  "dataset": "CREMA-D",
+  "protocol": "P-C-AV-5-Q2",
+  "seed": 2026,
+  "folds": [0, 1, 2, 3, 4],
+  "audio_experiment": "C009",
+  "visual_experiment": "V004",
+  "visual_weight": 0.4,
+  "selection": "fixed rule transferred from AV001; no new weight search",
+  "manifest_sha256": "2fa4a4d7891c6394c4ec72c9ed580433a1d39a2fd6120696dfc1779f9a18d643",
+  "split_sha256": "20bfc8b380736c1a181928bf11baca962b38e2c0ef6fad3a168820883db3df29",
+  "evaluation_scope": "exploratory fivefold; selected visual recipe and prior development exposure; not external validation",
+  "preregistered_on": "2026-10-18"
+}

@@ -1,0 +1,25 @@
+{
+  "experiment_id": "AV001",
+  "dataset": "CREMA-D",
+  "protocol": "P-C-AV-5-Q2",
+  "fold": 0,
+  "seed": 2026,
+  "visual_weight": 0.4,
+  "manifest_sha256": "2fa4a4d7891c6394c4ec72c9ed580433a1d39a2fd6120696dfc1779f9a18d643",
+  "split_sha256": "20bfc8b380736c1a181928bf11baca962b38e2c0ef6fad3a168820883db3df29",
+  "validation_diagnostic_sha256": "48e2d041008dda2f179648b8ed4c5ca3c1a338983bc9f6cea25f355120e5d788",
+  "parents": {
+    "audio": {
+      "experiment_id": "C009",
+      "run_id": "R20261014-1878b739",
+      "relative_dir": "audio/C009/A0_WavLM-Large/seed2026/fold0/R20261014-1878b739",
+      "checkpoint_sha256": "f2a8cdfbfa399b7b982e1cf41cc5a0b3ad1cdc2732ae81aae095a824751fe222"
+    },
+    "visual": {
+      "experiment_id": "V001",
+      "run_id": "R20261014-5b312aa6",
+      "relative_dir": "visual/V001/V0_CLIP-ViT-B16/seed2026/fold0/R20261014-5b312aa6",
+      "checkpoint_sha256": "0f3dc38aaf82e24820f5336b185edfa73a9f42016b825987d0b29ae4abdcdf25"
+    }
+  }
+}
