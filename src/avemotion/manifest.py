@@ -10,7 +10,8 @@ from pathlib import Path
 import re
 
 CLASSES = {"crema": ["ang", "dis", "fea", "hap", "neu", "sad"],
-           "iemocap": ["ang", "hap", "neu", "sad"]}
+           "iemocap": ["ang", "hap", "neu", "sad"],
+           "meld4": ["ang", "hap", "neu", "sad"]}
 KNOWN_BAD_CREMA = {
     "1076_MTI_NEU_XX": "Official README: video very short / no audio",
     "1076_MTI_SAD_XX": "Official README: video error picture and invalid WAV",
@@ -60,8 +61,11 @@ def validate_records(records, *, require_prepared=False):
     dataset = records[0].get("dataset")
     if dataset not in CLASSES:
         raise ValueError(f"Unknown dataset: {dataset}")
+    req_fields = ["sample_id", "dataset", "label", "label_name", "speaker", "group_id"]
+    if dataset != "meld4":
+        req_fields.append("session")
     for row in records:
-        for field in ["sample_id", "dataset", "label", "label_name", "speaker", "session", "group_id"]:
+        for field in req_fields:
             if field not in row:
                 raise ValueError(f"Missing {field}: {row}")
         sid = row["sample_id"]
@@ -77,11 +81,13 @@ def validate_records(records, *, require_prepared=False):
             raise ValueError(f"Invalid label: {sid}")
         if row["label_name"] != CLASSES[dataset][label]:
             raise ValueError(f"Inconsistent class order: {sid}")
-        if not all(isinstance(row[x], str) and row[x] for x in ["speaker", "session", "group_id"]):
+        str_fields = ["speaker", "group_id"] if dataset == "meld4" else ["speaker", "session", "group_id"]
+        if not all(isinstance(row[x], str) and row[x] for x in str_fields):
             raise ValueError(f"Empty speaker/session/group: {sid}")
-        expected_group = row["speaker"] if dataset == "crema" else row["session"]
-        if row["group_id"] != expected_group:
-            raise ValueError(f"Grouping must be actor for CREMA or session for IEMOCAP: {sid}")
+        if dataset in {"crema", "iemocap"}:
+            expected_group = row["speaker"] if dataset == "crema" else row["session"]
+            if row["group_id"] != expected_group:
+                raise ValueError(f"Grouping must be actor for CREMA or session for IEMOCAP: {sid}")
         if require_prepared and not Path(row.get("prepared_path", "")).is_file():
             raise ValueError(f"Missing prepared NPZ: {sid}")
     return records

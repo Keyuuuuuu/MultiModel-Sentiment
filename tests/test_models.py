@@ -130,9 +130,11 @@ def test_population_stats_and_attention_mask():
 
 
 def test_visual_partial_unfreeze_and_policy_errors():
+    from avemotion.models import _clip_encoder_layers
+
     config = model_config("visual", "v1") | {"freeze_backbone": False, "unfreeze_last_n": 1}
     model = build_model(config, 4, tiny_visual()).train()
-    layers = model.backbone.vision_model.encoder.layers
+    layers = _clip_encoder_layers(model.backbone)
     assert not layers[0].training and layers[1].training
     model(visual_batch())["logits"].sum().backward()
     assert any(p.grad is not None for p in layers[1].parameters())

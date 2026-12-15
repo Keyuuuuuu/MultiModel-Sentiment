@@ -161,3 +161,35 @@ def test_five_fold_aggregation_recomputes_predictions_and_rejects_mixed_runs(tmp
     runner.write_json(path, altered)
     with pytest.raises(ValueError, match="differing config"):
         aggregate(directories, manifest, splits)
+
+
+def test_validate_config_allows_local_mae_dfer_and_pins_hf_models():
+    cfg_mae = {
+        "model": {
+            "branch": "visual",
+            "variant": "v3_mae_dfer",
+            "backbone_type": "mae_dfer",
+            "checkpoint_path": "/content/pretrained/mae_dfer_voxceleb2.pth",
+        },
+        "training": {
+            "batch_size": 8,
+            "accumulation_steps": 4,
+            "epochs": 18,
+            "patience": 5,
+            "selection_metric": "uar",
+            "label_smoothing": 0.1,
+            "warmup_fraction": 0.1,
+        },
+    }
+    runner.validate_config(cfg_mae)
+
+    cfg_mae_missing = json.loads(json.dumps(cfg_mae))
+    del cfg_mae_missing["model"]["checkpoint_path"]
+    with pytest.raises(ValueError, match="checkpoint_path"):
+        runner.validate_config(cfg_mae_missing)
+
+    cfg_hf_bad = json.loads(json.dumps(cfg_mae))
+    cfg_hf_bad["model"] = {"branch": "visual", "variant": "v2_marlin", "revision": "main"}
+    with pytest.raises(ValueError, match="commit SHA"):
+        runner.validate_config(cfg_hf_bad)
+

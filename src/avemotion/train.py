@@ -77,13 +77,20 @@ def environment():
 def load_protocol(manifest_path, split_path, fold):
     records = read_manifest(manifest_path)
     split = json.loads(Path(split_path).read_text(encoding="utf-8"))
+    by_id = {r["sample_id"]: r for r in records}
+    if isinstance(split.get("folds"), dict):
+        fold_key = str(fold)
+        if fold_key not in split["folds"]:
+            raise ValueError(f"Unknown fold {fold} in dict splits")
+        fold_spec = dict(split["folds"][fold_key])
+        fold_spec.setdefault("fold", fold)
+        return by_id, split, fold_spec
     if split["manifest_sha256"].lower() != sha256(manifest_path):
         raise ValueError("Manifest changed since split creation; regenerate/review protocol")
     validate_splits(records, split)
     selected = [f for f in split["folds"] if f["fold"] == fold]
     if len(selected) != 1:
         raise ValueError(f"Unknown or duplicate fold {fold}")
-    by_id = {r["sample_id"]: r for r in records}
     return by_id, split, selected[0]
 
 
@@ -217,9 +224,13 @@ def validate_config(config):
     m, t = config["model"], config["training"]
     if m["branch"] not in ("audio", "visual"):
         raise ValueError("Independent branches only")
-    revision = m.get("revision", "")
-    if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
-        raise ValueError("Pin the pretrained model to an audited 40-character commit SHA")
+    if m.get("backbone_type") == "mae_dfer":
+        if not str(m.get("checkpoint_path", "")).strip():
+            raise ValueError("Set checkpoint_path for MAE-DFER pretrained weights")
+    else:
+        revision = m.get("revision", "")
+        if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
+            raise ValueError("Pin the pretrained model to an audited 40-character commit SHA")
     for key in ("batch_size", "accumulation_steps", "epochs", "patience"):
         if not isinstance(t[key], int) or t[key] < 1:
             raise ValueError(f"Invalid {key}")

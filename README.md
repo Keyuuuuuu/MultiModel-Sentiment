@@ -1,45 +1,61 @@
-# 视听情绪识别
+# Audio-Visual Emotion Recognition for Unseen Speakers
 
-在 CREMA-D 与 IEMOCAP Full4 上研究语音、面部视频及其融合。训练、验证和测试按人物或会话隔离，使用验证集选模，再单独运行测试和五折汇总。
+Codebase and analysis scripts for the MSc thesis *"Audio-Visual Emotion Recognition for Unseen Speakers"* (Faculty of Informatics, Eszterházy Károly Catholic University, 2026).
 
-- `src/avemotion/`：清单、媒体预处理、WavLM 和 CLIP 分支、训练、指标和五折汇总。
-- `scripts/`：数据准备及实验入口。数据集需从各自授权来源取得。
-- `configs/`：模型、训练与评测配置。
-- `tests/`：使用合成输入或小型随机模型的离线检查。
+The repository implements speaker-disjoint five-fold audio-visual emotion recognition pipelines on **CREMA-D** (7,363 utterances, 91 actors, 6 classes) and **IEMOCAP** (5,487 utterances, 5 dyadic sessions, 4 classes), cross-corpus evaluation to **MELD-4**, calibrated and quality-aware product-of-experts fusion (`DQ-CalPoE`), multi-seed perturbation benchmarks under 0 dB speech noise and same-speaker video substitution, and controlled waveform/visual attribution audits.
 
-使用 Python 3.11–3.13。从仓库根目录运行：
+---
 
-```sh
-python -m pip install -e '.[test]'
-python -m pytest -q tests/test_data.py tests/test_models.py tests/test_training.py
-python -m avemotion.manifest --help
-python -m avemotion.prepare --help
-python -m avemotion.splits --help
-python -m avemotion.train fit --help
-python -m avemotion.train test --help
-python -m avemotion.aggregate --help
+## Repository Structure
+
+| Path | Description |
+|---|---|
+| `src/avemotion/` | Core dataset preparation, speaker-disjoint splits, WavLM/CLIP/MARLIN/MAE-DFER branch models, calibrated PoE and `DQ-CalPoE` fusion heads, SOTA comparators (`TMC`, `QMF`, `MulT`, `OGM-GE`), and evaluation metrics. |
+| `scripts/` | Reproducible training, feature caching, five-fold evaluation, perturbation/OOD-threshold checks, cross-corpus transfer, and attribution replay entry points. |
+| `analysis/interpretability/` | Gradient and integrated-gradient waveform selectors, amplitude-matched window controls, and trace recording utilities. |
+| `configs/` | Corpus and unimodal/multimodal branch configuration files. |
+| `tests/` | Offline unit and contract tests covering splits, frozen caches, joint/OOF fusion, `DQ-CalPoE`, SOTA baselines, and attribution operators. |
+| `thesis/latex/tools/` | Python reconstruction scripts verifying thesis tables and figures against saved predictions and logs. |
+
+---
+
+## Installation and Offline Verification
+
+Requires Python `3.11–3.13` and PyTorch:
+
+```bash
+pip install -e .[test]
+python -m pytest -q
 ```
 
-例如，准备 CREMA-D 的配对输入和固定划分：
+The test suite (`tests/`) runs completely offline on synthetic tensors and fixtures without requiring downloaded corpora or pretrained weights.
 
-```sh
-python scripts/fetch_face_detector.py
-python -m avemotion.manifest --dataset crema --root /path/to/CREMA-D --output data/crema_raw.jsonl
-python -m avemotion.prepare --manifest data/crema_raw.jsonl --output-dir data/crema_npz --output-manifest data/crema_prepared.jsonl --max-seconds 3 --frames 16 --face-model weights/face_detection_yunet_2023mar.onnx
-python -m avemotion.splits --manifest data/crema_prepared.jsonl --output data/crema_splits.json --seed 2026
-```
+---
 
-IEMOCAP 双人视频需要经过核验的目标说话人 ROI 与时间对齐。语音分支可以用 `scripts/prepare_iemocap_audio_only.py` 独立准备输入。首次加载预训练编码器需要下载对应权重。
+## Key Experimental Entry Points
 
-CREMA-D 融合实验包含固定权重晚期融合和基于冻结特征的拼接、门控与交叉注意力。入口是 `scripts/run_fixed_fusion.py`、`scripts/cache_frozen_fusion_features.py` 和 `scripts/run_learned_fusion.py`。缓存融合依赖已登记的分支权重与划分，离线运行使用 `--device cpu`。
+### 1. Data Preparation & Unimodal Branches (Chapters 2–3)
+- `scripts/fetch_crema.py`, `scripts/fetch_backbones.py`, `scripts/fetch_face_detector.py` — download official backbones (`WavLM-Large`, `CLIP`, `YuNet`) and prepare corpus manifests.
+- `scripts/prepare_crema_stream.py`, `scripts/prepare_iemocap_audio_only.py`, `scripts/verify_crema_media_alignment.py`, `scripts/verify_iemocap_seven_second_audio.py` — aligned 16 kHz audio crops and 16-frame face crops.
+- `src/avemotion/train.py`, `scripts/run_v004.py`, `scripts/run_fixed_fusion.py` — independent speech/visual branches and fixed 60/40 linear vs. PoE pooling.
 
-`analysis/interpretability/` 包含模型中间层记录、时间轴回放、输入归因与匹配时窗干预。用合成输入检查记录和归因接口：
+### 2. Calibrated & Dynamic Fusion Pipelines (Chapters 3–4)
+- `scripts/run_checkpoint1_crema.py`, `scripts/crema_fusion_minimal.py`, `scripts/iemocap_minimal_pipeline.py` — speaker-disjoint inner-OOF calibration and joint fine-tuning.
+- `scripts/cache_frozen_fusion_features.py`, `scripts/run_b1_marlin_pipeline.py`, `scripts/run_b2_colab_pipeline.py` — frozen out-of-fold caches, `MARLIN` (`B1`), and `MAE-DFER + DQ-CalPoE` (`B2`).
+- `scripts/summarize_locked_5fold.py` — five-fold outer test aggregation.
 
-```sh
-python -m pytest -q tests/test_interpretability_trace.py tests/test_interpretability_input_attribution.py
-python -m analysis.interpretability.make_fixture_traces --help
-```
+### 3. Perturbation, Calibration, OOD Threshold & Cross-Corpus Benchmarks (Chapters 4 & 6)
+- `scripts/run_mult_pooled.py`, `scripts/mult_pooled_validation_stress.py`, `scripts/mult_pooled_transfer.py` — pooled `MulT` comparator under clean, perturbed, and cross-corpus protocols.
+- `scripts/expanded_fusion_validation_stress.py`, `scripts/fit_balanced_fusion_stress.py`, `scripts/score_balanced_fusion_stress.py` — matched six-head and three-seed (`2026–2028`) evaluations under 0 dB speech noise and same-speaker video substitution.
+- `scripts/b2_validation_ood_intervention.py`, `scripts/b2_within_speaker_substitution.py`, `scripts/b2_audio_threshold_replay.py` — feature-deviation pathway zeroing, donor activation checks, and `5.6 -> 4.2` acoustic cutoff sensitivity replay.
+- `scripts/meld_and_crosscorpus_pipeline.py` — four-class direct and transductive transfer (`CREMA-D`, `IEMOCAP`, `MELD-4`).
 
-`artifacts/interpretability/` 中的个案回放源码保留原路径，以便核对跨个案引用。重建这些页面需要原运行的本地媒体与证据文件。
+### 4. Controlled Attribution & Visual Audits (Chapter 5)
+- `scripts/crema_interpretability_batch.py`, `scripts/avreplay_fixed_target.py`, `scripts/avreplay_random_target.py` — 250-ms gradient-ranked vs. amplitude-matched control muting/noise replay (`N = 1,460` CREMA-D fold-0 validation utterances), common-class control, random-window baseline, and clean-crop normalization checks.
+- `scripts/xai_iemocap_and_robustness.py`, `scripts/crema_mae_occlusion.py`, `scripts/iemocap_visual_block_control.py` — `t^8` integrated gradients on IEMOCAP, YuNet facial region masking, and token-aligned four-frame block controls.
 
-`legacy/iemocap/` 保留早期 CorrPool 消融和三裁剪评估脚本，使用原来的留一会话协议和独立依赖。
+---
+
+## Dataset and Weights Availability
+
+Raw audio/video files from **CREMA-D**, **IEMOCAP**, and **MELD**, large pretrained checkpoints (`WavLM-Large`, `CLIP`, `MARLIN`, `MAE-DFER`), and intermediate `.pt`/`.npz` feature caches are excluded from version control due to dataset licensing and file size constraints. Obtain the datasets directly from their official distributors and run the preparation scripts above to regenerate manifests and caches.

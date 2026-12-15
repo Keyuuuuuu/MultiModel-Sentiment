@@ -45,9 +45,11 @@ def locked_selection(plan, selection, config_sha, experiment_id):
 
 def validate_config(config):
     t, m = config['training'], config['model']
-    if (config['seed'] != 2026 or config['dataset'] != 'CREMA-D' or m['family'] not in FAMILIES
-            or m['num_classes'] != 6 or t['num_workers'] != 0 or t['selection_metric'] != 'uar'):
-        raise ValueError('Fixed CREMA-D cached fusion, seed2026, val UAR and zero workers required')
+    if (type(config.get('seed')) is not int or not config.get('dataset') or m['family'] not in FAMILIES
+            or type(m.get('num_classes')) is not int or m['num_classes'] < 2
+            or type(t.get('num_workers', 0)) is not int or t.get('num_workers', 0) < 0
+            or t['selection_metric'] not in {'uar', 'macro_f1', 'wa'}):
+        raise ValueError('Valid dataset, int seed, fusion family, num_classes>=2, num_workers>=0 and selection_metric required')
     for key in ('epochs','patience','batch_size','accumulation_steps'):
         if type(t[key]) is not int or t[key] < 1: raise ValueError('Invalid training count')
     for key in ('learning_rate','weight_decay','gradient_clip'):

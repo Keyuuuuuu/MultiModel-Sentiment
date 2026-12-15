@@ -82,7 +82,9 @@ def probe(config, manifest, splits, fold, out):
                     calculation += time.perf_counter()-start
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1., error_if_nonfinite=True)
                 if update == 0:
-                    layers = model.backbone.vision_model.encoder.layers
+                    from avemotion.models import _clip_encoder_layers
+
+                    layers = _clip_encoder_layers(model.backbone)
                     if any(p.grad is not None for layer in layers[:-2] for p in layer.parameters()):
                         raise RuntimeError('Frozen prefix unexpectedly received gradients')
                     for layer in layers[-2:]:
